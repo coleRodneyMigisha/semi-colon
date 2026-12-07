@@ -54,8 +54,8 @@ network connection once. Some also need the language itself installed:
 | Language | You also need |
 |---|---|
 | Python, JavaScript, TypeScript, C, C++ | nothing |
+| Java | nothing for completion and errors (a JDK is fetched for the server); a JDK to run code |
 | Rust | `cargo` and `rustc` |
-| Java | JDK 21 or newer |
 | R | R with the `languageserver` package |
 | SQL | highlighting only |
 

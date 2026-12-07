@@ -274,6 +274,10 @@ block, n = re.subn(r'"dock": "(left|right)"', '"dock": "left"', text[start:end])
 assert n == 1, "project_panel dock"
 write(defaults, text[:start] + block + text[end:])
 
+# Java's language server needs a very new Java; let the extension fetch its own
+edit(defaults, '"lsp": {\n    // Specify the LSP name as a key here.\n',
+     '"lsp": {\n    "jdtls": { "settings": { "jdk_auto_download": true } },\n    // Specify the LSP name as a key here.\n')
+
 # ---------- layout (step 3) ----------
 import layout
 
