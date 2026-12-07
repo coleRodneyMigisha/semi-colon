@@ -1,0 +1,286 @@
+"""Turn a clean Zed checkout into semi-colon (step 2: name, logo, icons, theme, defaults, accent).
+
+Run inside the build container:  python3 apply.py /src
+Every edit asserts that the text it replaces is there, so a Zed upgrade fails loudly here
+instead of silently shipping half a rebrand.
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SRC = Path(sys.argv[1])
+HERE = Path(__file__).parent
+
+
+# Edits start from the pristine file in git and are written only if the result differs from what
+# is on disk, so unchanged files keep their timestamps and cargo does not rebuild them.
+BUFFER = {}
+
+
+def read(path):
+    if path not in BUFFER:
+        BUFFER[path] = subprocess.run(["git", "-C", str(SRC), "show", f"HEAD:{path}"],
+                                      check=True, capture_output=True).stdout.decode()
+    return BUFFER[path]
+
+
+def write(path, content):
+    BUFFER[path] = content
+
+
+def put(target, data):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() or target.read_bytes() != data:
+        target.write_bytes(data)
+        print("changed", target.relative_to(SRC))
+
+
+def edit(path, old, new, count=1):
+    text = read(path)
+    found = text.count(old)
+    if found != count:
+        sys.exit(f"{path}: expected {count} of {old!r}, found {found}")
+    write(path, text.replace(old, new))
+
+
+# ---------- name, data folders, binaries ----------
+# ~/.config/semi-colon and friends, so it never touches an installed Zed
+edit("crates/paths/src/paths.rs", 'pub const APP_NAME: &str = "Zed";', 'pub const APP_NAME: &str = "semi-colon";')
+edit("crates/zed/Cargo.toml", '[[bin]]\nname = "zed"\n', '[[bin]]\nname = "semi-colon"\n')
+edit("crates/zed/Cargo.toml", 'default-run = "zed"', 'default-run = "semi-colon"')
+
+channel = "crates/release_channel/src/lib.rs"
+edit(channel, 'ReleaseChannel::Stable => "Zed-Editor-Stable",', 'ReleaseChannel::Stable => "semi-colon-Stable",')
+edit(channel, 'ReleaseChannel::Stable => "Zed",', 'ReleaseChannel::Stable => "semi-colon",')
+edit(channel, 'ReleaseChannel::Stable => "dev.zed.Zed",', 'ReleaseChannel::Stable => "io.github.coleRodneyMigisha.semicolon",')
+
+cli = "crates/cli/src/main.rs"
+text = read(cli)
+assert "../libexec/zed-editor" in text
+write(cli, text.replace('"../libexec/zed-editor", "../lib/zed/zed-editor", "./zed"',
+                            '"../libexec/semi-colon-editor", "../lib/semi-colon/semi-colon-editor", "./semi-colon"')
+                   .replace('name = "zed",', 'name = "semi-colon",', 1))
+
+bundle = "script/bundle-linux"
+edit(bundle, "--package zed --bin zed --", "--package zed --bin semi-colon --")
+edit(bundle, '"${target_dir}/${target_triple}"/release/zed \\', '"${target_dir}/${target_triple}"/release/semi-colon \\')
+edit(bundle, '--only-keep-debug "${target_dir}/${target_triple}/release/zed" "${target_dir}/${target_triple}/release/zed.dbg"',
+     '--only-keep-debug "${target_dir}/${target_triple}/release/semi-colon" "${target_dir}/${target_triple}/release/semi-colon.dbg"')
+edit(bundle, '--strip-unneeded "${target_dir}/${target_triple}/release/zed" "${zed_dir}/libexec/zed-editor"',
+     '--strip-unneeded "${target_dir}/${target_triple}/release/semi-colon" "${zed_dir}/libexec/semi-colon-editor"')
+edit(bundle, '"${zed_dir}/bin/zed"', '"${zed_dir}/bin/semi-colon"')
+edit(bundle, "ldd ${target_dir}/${target_triple}/release/zed |", "ldd ${target_dir}/${target_triple}/release/semi-colon |")
+edit(bundle, 'zed_dir="${temp_dir}/zed$suffix.app"', 'zed_dir="${temp_dir}/semi-colon$suffix.app"')
+edit(bundle, "apps/zed.png", "apps/semi-colon.png", count=2)
+edit(bundle, 'export APP_CLI="zed"', 'export APP_CLI="semi-colon"')
+edit(bundle, 'export APP_ICON="zed"', 'export APP_ICON="semi-colon"')
+edit(bundle, 'export APP_NAME="Zed"\n  APP_ID="dev.zed.Zed"\n',
+     'export APP_NAME="semi-colon"\n  APP_ID="io.github.coleRodneyMigisha.semicolon"\n')
+edit(bundle, 'archive="zed-linux-${arch}.tar.gz"', 'archive="semi-colon-linux-${arch}.tar.gz"')
+edit(bundle, '-C ${temp_dir} "zed$suffix.app"', '-C ${temp_dir} "semi-colon$suffix.app"')
+
+desktop = "crates/zed/resources/zed.desktop.in"
+edit(desktop, "Comment=A high-performance, multiplayer code editor.", "Comment=A lightweight code editor, built on Zed.")
+edit(desktop, "Keywords=zed;", "Keywords=semi-colon;semicolon;code;editor;")
+edit(desktop, "x-scheme-handler/zed;", "")
+
+# visible wording
+menus = "crates/zed/src/zed/app_menus.rs"
+edit(menus, 'name: "Zed".into(),', 'name: "semi-colon".into(),')
+for word in ("About", "Hide", "Quit"):
+    edit(menus, f'"{word} Zed"', f'"{word} semi-colon"')
+edit("crates/workspace/src/welcome.rs", '"Welcome back to Zed"', '"Welcome back to semi-colon"')
+edit("crates/workspace/src/welcome.rs", '"Welcome to Zed"', '"Welcome to semi-colon"')
+
+page = "crates/onboarding/src/onboarding.rs"
+edit(page, '"Welcome to Zed"', '"Welcome to semi-colon"')
+edit(page, '"The editor for what\'s next"', '"A lightweight editor, built on Zed"')
+basics = "crates/onboarding/src/basics_page.rs"
+# the usage data still goes to Zed Industries' servers, so say so plainly (both are off by default)
+edit(basics, '"Help improve Zed by sending anonymous usage data"', '"Send anonymous usage data to Zed Industries"')
+edit(basics, '"Help fix Zed by sending crash reports so we can fix critical issues fast"', '"Send crash reports to Zed Industries"')
+edit(basics, "to unlock all Zed's features", "to unlock all features")
+edit(basics, '"Zed can only allow services', '"semi-colon can only allow services')
+
+edit("crates/cli/src/main.rs", '"Zed {}{}{} – {}",', '"semi-colon (Zed {}{}{}) – {}",', count=2)
+edit("crates/util/src/util.rs", "Running Zed as root", "Running semi-colon as root")
+edit("crates/util/src/util.rs", "non-root usage of Zed.", "non-root usage of semi-colon.")
+
+# ---------- logo ----------
+put(SRC / "crates/zed/resources/app-icon.png", (HERE / "app-icon.png").read_bytes())
+put(SRC / "crates/zed/resources/app-icon@2x.png", (HERE / "app-icon@2x.png").read_bytes())
+put(SRC / "assets/images/zed_logo.svg", (HERE / "mark.svg").read_bytes())  # in-app logo, tinted by the theme
+
+# ---------- file icons ----------
+icons = SRC / "assets/images/semi_colon"
+for svg in (HERE / "icons").glob("*.svg"):
+    # rasterised at its own size, so give it room to stay sharp on a 2x screen
+    put(icons / svg.name, svg.read_text().replace('width="16" height="16"', 'width="64" height="64"').encode())
+
+# "icons/..." paths are tinted a single colour; embedded coloured art goes through img()
+edit("crates/ui/src/components/icon.rs", "IconSource::External(path) => {\n                return img(path)",
+     'IconSource::External(path) => {\n'
+     '                let source: gpui::ImageSource = match path.to_str() {\n'
+     '                    Some(asset) if asset.starts_with("images/semi_colon/") => asset.to_string().into(),\n'
+     '                    _ => path.clone().into(),\n'
+     '                };\n'
+     '                return img(source)')
+
+OURS = {  # Zed's icon key -> our drawing
+    "python": "python", "java": "java", "c": "c", "cpp": "cpp", "rust": "rust", "javascript": "javascript",
+    "typescript": "typescript", "r": "r", "storage": "sql", "html": "html", "css": "css", "json": "json",
+    "markdown": "markdown", "terminal": "shell", "docker": "docker", "toml": "toml", "settings": "toml",
+    "ipynb": "notebook", "vcs": "git", "default": "file", "document": "file",
+}
+theme_file = "crates/theme/src/icon_theme.rs"
+text = read(theme_file)
+for key, ours in OURS.items():
+    text = re.sub(rf'\("{key}", "icons/file_icons/[a-z_0-9]+\.svg"\)', f'("{key}", "images/semi_colon/{ours}.svg")', text)
+for state, name in (("collapsed", "folder"), ("expanded", "folder_open")):
+    old = f'{state}: Some("icons/file_icons/{name}.svg".into()),'
+    assert old in text
+    text = text.replace(old, f'{state}: Some("images/semi_colon/folder.svg".into()),', 1)
+# Zed files CSV and SQL under one "storage" icon: give each its own
+for taken in ('"csv", ', '"psv", ', '"sql",', '"ssv", ', '"tsv",'):
+    start = text.index('"storage",\n')
+    end = text.index("),", start)
+    assert taken in text[start:end], taken
+    text = text[:start] + text[start:end].replace(taken, "", 1) + text[end:]
+old = "const FILE_SUFFIXES_BY_ICON_KEY: &[(&str, &[&str])] = &[\n"
+assert old in text
+text = text.replace(old, old + '    ("csv", &["csv", "tsv", "psv", "ssv"]),\n    ("sql", &["sql"]),\n')
+old = "const FILE_ICONS: &[(&str, &str)] = &[\n"
+assert old in text
+text = text.replace(old, old + '    ("csv", "images/semi_colon/csv.svg"),\n    ("sql", "images/semi_colon/sql.svg"),\n')
+write(theme_file, text)
+
+# ---------- theme ----------
+one = json.loads(read("assets/themes/one/one.json"))
+style = next(t for t in one["themes"] if t["name"] == "One Dark")["style"]
+BG, BAR, LINE, TEXT, MUTE, ACCENT = "#191a1cff", "#26282cff", "#26282cff", "#dfe1e5ff", "#7a7e85ff", "#2fd3e0ff"
+style.update({
+    "background": BAR, "editor.background": BG, "editor.gutter.background": BG, "panel.background": BG,
+    "surface.background": BG, "elevated_surface.background": "#202124ff", "tab_bar.background": BG,
+    "tab.active_background": "#26282cff", "tab.inactive_background": BG, "toolbar.background": BG,
+    "title_bar.background": BAR, "title_bar.inactive_background": BAR, "status_bar.background": BAR,
+    "terminal.background": BG, "border": LINE, "border.variant": LINE, "border.focused": ACCENT,
+    "border.selected": ACCENT, "pane.focused_border": "#00000000", "panel.focused_border": ACCENT,
+    "text": TEXT, "text.muted": "#b0b1b3ff", "text.placeholder": MUTE, "text.accent": ACCENT,
+    "icon": "#b0b1b3ff", "icon.muted": MUTE, "icon.accent": ACCENT, "link_text.hover": ACCENT,
+    "element.hover": "#2b2d31ff", "element.selected": "#34363bff", "ghost_element.hover": "#2b2d31ff",
+    "ghost_element.selected": "#2b2d31ff", "editor.active_line.background": "#1f2024ff",
+    "editor.line_number": "#4b5059ff", "editor.active_line_number": TEXT,
+})
+# terminal: the neon palette, tuned to stay readable on the dark background
+ANSI = {"black": ("#3a3d42", "#6b7078"), "red": ("#ff5c7a", "#ff8aa0"), "green": ("#4fd18b", "#7ee8ae"),
+        "yellow": ("#ffd84d", "#ffe78a"), "blue": ("#5b9dff", "#8cbcff"), "magenta": ("#c77dff", "#dba8ff"),
+        "cyan": ("#2fd3e0", "#79e8f0"), "white": ("#dfe1e5", "#ffffff")}
+for name, (normal, bright) in ANSI.items():
+    style[f"terminal.ansi.{name}"] = normal + "ff"
+    style[f"terminal.ansi.bright_{name}"] = bright + "ff"
+    style[f"terminal.ansi.dim_{name}"] = normal + "99"
+style["terminal.foreground"] = TEXT
+style["terminal.bright_foreground"] = "#ffffffff"
+style["players"][0] = {"cursor": ACCENT, "background": ACCENT, "selection": "#2fd3e033"}
+for name, colour in {"keyword": "#cf8e6d", "function": "#56a8f5", "string": "#6aab73", "comment": "#7a7e85",
+                     "number": "#2aacb8", "constant": "#c77dbb", "property": "#c77dbb", "type": "#86985d",
+                     "variable": "#bcbec4"}.items():
+    style["syntax"][name] = {**style["syntax"].get(name, {}), "color": colour + "ff"}
+put(SRC / "assets/themes/semi-colon/semi-colon.json", json.dumps(
+    {"$schema": one["$schema"], "name": "semi-colon", "author": "semi-colon",
+     "themes": [{"name": "semi-colon Dark", "appearance": "dark", "style": style}]}, indent=2).encode())
+
+# ---------- accent colour: one line in settings ----------
+edit("crates/settings_content/src/theme.rs",
+     "    #[serde(default)]\n    pub theme_overrides: HashMap<String, ThemeStyleContent>,\n}",
+     "    #[serde(default)]\n    pub theme_overrides: HashMap<String, ThemeStyleContent>,\n\n"
+     "    /// Accent colour as hex, for example \"#ff4f81\". Drives the cursor, selection and highlights.\n"
+     "    pub accent_color: Option<String>,\n}")
+edit("crates/settings/src/vscode_import.rs",
+     "theme_overrides: Default::default(),\n        }\n    }",
+     "theme_overrides: Default::default(),\n            accent_color: None,\n        }\n    }")
+settings = "crates/theme_settings/src/settings.rs"
+edit(settings, "    /// The current icon theme selection.\n    pub icon_theme: IconThemeSelection,",
+     "    /// The user's accent colour, if set.\n    pub accent_color: Option<String>,\n"
+     "    /// The current icon theme selection.\n    pub icon_theme: IconThemeSelection,")
+edit(settings, "theme_overrides: content.theme_overrides.clone(),",
+     "theme_overrides: content.theme_overrides.clone(),\n            accent_color: content.accent_color.clone(),")
+edit(settings, "            arc_theme = Arc::new(theme);\n        }\n\n        arc_theme\n    }",
+     """            arc_theme = Arc::new(theme);
+        }
+
+        if let Some(accent) = self
+            .accent_color
+            .as_deref()
+            .and_then(|hex| gpui::Rgba::try_from(hex).ok())
+        {
+            let accent: gpui::Hsla = accent.into();
+            let mut theme = (*arc_theme).clone();
+            let colors = &mut theme.styles.colors;
+            colors.text_accent = accent;
+            colors.icon_accent = accent;
+            colors.border_focused = accent;
+            colors.border_selected = accent;
+            colors.panel_focused_border = accent;
+            colors.link_text_hover = accent;
+            if let Some(player) = theme.styles.player.0.first_mut() {
+                player.cursor = accent;
+                player.background = accent;
+                player.selection = accent.opacity(0.2);
+            }
+            arc_theme = Arc::new(theme);
+        }
+
+        arc_theme
+    }""")
+watch = "crates/theme_settings/src/theme_settings.rs"
+text = read(watch)
+text, n = re.subn(r"(settings\.theme_overrides\.clone\(\),)(\n(\s+)\);)", r"\1\n\3settings.accent_color.clone(),\2", text)
+assert n == 2, f"{watch}: {n}"
+write(watch, text)
+
+# ---------- bundled font ----------
+fonts = SRC / "assets/fonts/jetbrains-mono"
+for f in (HERE / "fonts").iterdir():
+    put(fonts / f.name, f.read_bytes())
+
+# ---------- defaults ----------
+defaults = "assets/settings/default.json"
+edit(defaults, '"theme": {\n    "mode": "system",\n    "light": "One Light",\n    "dark": "One Dark",\n  },',
+     '"theme": {\n    "mode": "dark",\n    "light": "One Light",\n    "dark": "semi-colon Dark",\n  },\n'
+     '  // Accent colour as hex. Drives the cursor, selection and highlights.\n  "accent_color": "#2fd3e0",')
+edit(defaults, '"base_keymap": "Zed",', '"base_keymap": "JetBrains",')
+edit(defaults, '"buffer_font_family": ".ZedMono",', '"buffer_font_family": "JetBrains Mono",')
+edit(defaults, '"buffer_font_size": 15,', '"buffer_font_size": 13,')
+edit(defaults, '"ui_font_size": 16,', '"ui_font_size": 15,')
+edit(defaults, '\n  "autosave": "off",', '\n  "autosave": { "after_delay": { "milliseconds": 1000 } },')
+edit(defaults, '"diagnostics": true,\n    // Send anonymized', '"diagnostics": false,\n    // Send anonymized')
+edit(defaults, '"metrics": true,', '"metrics": false,')
+edit(defaults, '"auto_update": true,', '"auto_update": false,')
+edit(defaults, '// Which edit prediction provider to use.\n    "provider": "zed",',
+     '// Which edit prediction provider to use.\n    "provider": "none",')
+edit(defaults, '"show_sign_in": true,', '"show_sign_in": false,')
+edit(defaults, '"show_onboarding_banner": true,', '"show_onboarding_banner": false,')
+edit(defaults, '"auto_install_extensions": {\n    "html": true,',
+     '"auto_install_extensions": {\n    "html": true,\n    "java": true,\n    "r": true,\n    "air": true,\n'
+     '    "toml": true,\n    "sql": true,\n    "dockerfile": true,\n    "docker-compose": true,\n    "make": true,')
+# the project panel sits on the left, as in the design
+text = read(defaults)
+start = text.index('"project_panel": {')
+end = text.index("\n  },", start)
+block, n = re.subn(r'"dock": "(left|right)"', '"dock": "left"', text[start:end])
+assert n == 1, "project_panel dock"
+write(defaults, text[:start] + block + text[end:])
+
+# ---------- layout (step 3) ----------
+import layout
+
+layout.apply(edit, read, write)
+
+for path, content in BUFFER.items():
+    if not path.endswith("one/one.json"):
+        put(SRC / path, content.encode())
+
+print("semi-colon branding applied")

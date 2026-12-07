@@ -1,0 +1,55 @@
+name: release
+# Push a tag like v0.1.0: GitHub builds, packages, smoke-tests and makes a DRAFT release.
+# The apt index is then signed on the maintainer's machine (packaging/publish.sh); the key never comes here.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room (Docker on the big disk, extra swap)
+        run: |
+          sudo systemctl stop docker docker.socket
+          echo '{"data-root": "/mnt/docker"}' | sudo tee /etc/docker/daemon.json
+          sudo systemctl start docker
+          sudo fallocate -l 16G /mnt/swap && sudo chmod 600 /mnt/swap
+          sudo mkswap /mnt/swap && sudo swapon /mnt/swap
+          df -h / /mnt && free -h
+
+      - name: Compile
+        run: sh build/compile.sh
+
+      - name: Package
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo ubuntu:22.04 sh -c \
+            'apt-get update -qq && apt-get install -y -qq apt-utils >/dev/null &&
+             sh packaging/package.sh build/out/semi-colon-linux-x86_64.tar.gz "${0#v}" dist' "$GITHUB_REF_NAME"
+
+      - name: Install the .deb on clean Ubuntu and Debian
+        run: |
+          for image in ubuntu:22.04 ubuntu:24.04 debian:12; do
+            echo "== $image"
+            docker run --rm -v "$PWD/dist:/dist:ro" "$image" sh -c \
+              'apt-get update -qq && apt-get install -y -qq /dist/*.deb >/dev/null && ZED_ALLOW_ROOT=true semi-colon --version'
+          done
+
+      - name: Portable install on Fedora
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest sh -c \
+            'dnf install -y -q glib2 alsa-lib vulkan-loader >/dev/null &&
+             SEMI_COLON_URL=file:///dist sh /dist/install.sh && ZED_ALLOW_ROOT=true ~/.local/bin/semi-colon --version'
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --title "semi-colon ${GITHUB_REF_NAME#v}" \
+            --notes "Built from this tag by GitHub Actions." dist/*
