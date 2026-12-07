@@ -463,5 +463,6 @@ def panel_defaults(read, write):
     inside("outline_panel", "dock", '"left"')
     inside("collaboration_panel", "button", "false")
     inside("search", "button", "false")
+    inside("tabs", "file_icons", "true")
     inside("agent", "button", "false")
     inside("title_bar", "show_user_menu", "false")
