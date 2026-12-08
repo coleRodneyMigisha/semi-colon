@@ -11,6 +11,7 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 - **Motion:** short animations when you focus a pane, open or save a file, or run a task. Nothing
   moves while you are idle, and `"reduce_motion"` turns them off.
 - **Notebooks:** open, edit and run `.ipynb` files.
+- **Databases:** a side panel for PostgreSQL, MySQL and SQLite.
 - **Defaults:** JetBrains keymap, autosave, AI completion off, no usage data collected.
 
 ## Install
@@ -70,6 +71,20 @@ moves on; `Ctrl+Shift+Enter` runs them all. If the package needed to run cells i
 project's own virtual environment if it has one, otherwise a private one. Saving keeps text,
 tables and plots exactly as the kernel produced them.
 
+## Databases
+
+Open the panel with the database button in the left strip and press **+**. Type a URL such as
+`postgres://user:password@host/database` or `mysql://user:password@host/database`, or the path of
+an SQLite file, then press Enter.
+
+- Click a connection to list its tables, and a table to see its first 200 rows.
+- In a `.sql` file, **Ctrl+Enter** (**⌘+Enter** on macOS) runs the selection, or the statement the
+  cursor is in, on the connection you used last. Results show below, up to 1000 rows.
+- Connections are **read-only** unless you untick the box. This stops accidents; for real
+  protection give semi-colon a database account that cannot write.
+- Passwords are kept in your system keychain, not in a settings file. Without a keychain they are
+  kept only until you quit.
+
 ## Reporting a problem
 
 **Help → Report a Problem** opens a GitHub issue in your browser with your version and system
@@ -102,7 +117,7 @@ source of each release. Releases are built by GitHub Actions from the tagged com
 
 ## Not yet
 
-Database connections, API request files, a run/debug bar and LaTeX preview.
+API request files, a run/debug bar and LaTeX preview.
 
 ## Licence and credits
 
