@@ -1,0 +1,59 @@
+name: mac
+# Apple Silicon preview. On a version tag the .dmg is added to the release that release.yml drafts.
+# Push to the mac-test branch to try the build without releasing anything.
+on:
+  push:
+    tags: ["v*"]
+    branches: [mac-test]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          df -h / && sysctl -n hw.memsize hw.ncpu
+          xcodebuild -downloadComponent MetalToolchain || true
+          command -v cmake || brew install cmake
+
+      - name: Build
+        run: |
+          case "$GITHUB_REF_TYPE" in
+            tag) version=${GITHUB_REF_NAME#v} ;;
+            *) version=$(cat build/brand/VERSION) ;;
+          esac
+          packaging/mac.sh "$version" dist
+
+      - name: Launch it and take a screenshot
+        run: |
+          mkdir -p shot proj && printf 'def total(values):\n    return sum(values)\n' > proj/app.py
+          dist/semi-colon.app/Contents/MacOS/cli --version || true
+          open -a "$PWD/dist/semi-colon.app" "$PWD/proj"
+          sleep 45
+          screencapture -x shot/mac.png || true
+          pgrep -lf semi-colon.app || { echo "semi-colon is not running"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-preview
+          path: |
+            shot/
+            dist/*.dmg*
+
+      - name: Add to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 180); do
+            gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break
+            sleep 60
+          done
+          gh release upload "$GITHUB_REF_NAME" --clobber dist/semi-colon-macos-arm64.dmg dist/semi-colon-macos-arm64.dmg.sha256

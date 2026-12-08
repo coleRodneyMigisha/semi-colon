@@ -19,6 +19,7 @@ def apply(edit, read, write):
         write(path, text[:a] + new + text[b:])
 
     look(edit, between)
+    offer_install(edit)
 
 
 def enable(edit):
@@ -212,9 +213,13 @@ FIND_START = """        if let Some(spec) = self.kernel_specification.clone() {
                 if this.kernel_specification.is_some() {
                     return;
                 }
-                match this.find_kernel(wanted.as_deref(), &language, cx) {
-                    Some(spec) => this.launch_kernel_with_spec(spec, window, cx),
-                    None => this.kernel_errored(format!("no {language} kernel is installed"), cx),
+                match this.missing_package(wanted.clone(), &language, cx) {
+                    Some(offer) => {
+                        this.kernel = Kernel::Shutdown;
+                        this.offer = Some(offer);
+                        cx.notify();
+                    }
+                    None => this.launch_found(wanted, &language, window, cx),
                 }
             })
             .ok();
@@ -254,6 +259,9 @@ FIND_START = """        if let Some(spec) = self.kernel_specification.clone() {
             .cloned();
         if found.is_some() || language != "python" {
             return found;
+        }
+        if private_env().join("ready").is_file() {
+            return Some(private_kernel());
         }
         Some({
             KernelSpecification::Jupyter(LocalKernelSpecification {
@@ -532,4 +540,292 @@ SOURCE = '''                        div().py_1().w_full().child(
                         ),
                     ),
             )
+'''
+
+
+def offer_install(edit):
+    """A missing kernel package: ask, then install it into the project's environment or a
+    private one. Declining changes nothing."""
+    edit("crates/repl/Cargo.toml", "nbformat.workspace = true\n", "nbformat.workspace = true\npaths.workspace = true\n")
+    edit(UI, "const NOTEBOOK_EXTENSION: &str", OFFER_TYPES + "const NOTEBOOK_EXTENSION: &str")
+    edit(UI, "    kernel_picker_handle: PopoverMenuHandle<Picker<KernelPickerDelegate>>,\n}\n",
+         "    kernel_picker_handle: PopoverMenuHandle<Picker<KernelPickerDelegate>>,\n"
+         "    offer: Option<KernelOffer>,\n}\n")
+    edit(UI, "            kernel_picker_handle: PopoverMenuHandle::default(),\n",
+         "            kernel_picker_handle: PopoverMenuHandle::default(),\n            offer: None,\n")
+    edit(UI, "    fn find_kernel(\n", OFFER_METHODS + "    fn find_kernel(\n")
+    # without a kernel, running must not wipe the cell's saved output
+    edit(UI, "    fn execute_cell(&mut self, cell_id: CellId, window: &mut Window, cx: &mut Context<Self>) {\n",
+         "    fn execute_cell(&mut self, cell_id: CellId, window: &mut Window, cx: &mut Context<Self>) {\n"
+         "        if self.offer.is_some() {\n            return;\n        }\n")
+    edit(UI, "        self.execution_requests.clear();\n        self.notebook_item\n",
+         "        self.execution_requests.clear();\n        self.offer = None;\n        self.notebook_item\n")
+    edit(UI, "            .child(self.render_toolbar(cx))\n",
+         "            .child(self.render_toolbar(cx))\n            .children(self.render_offer(cx))\n")
+
+
+OFFER_TYPES = '''#[derive(Clone)]
+struct KernelOffer {
+    question: String,
+    steps: Vec<(PathBuf, Vec<String>)>,
+    /// written once a private environment is complete
+    marker: Option<PathBuf>,
+    project_env: Option<crate::kernels::PythonEnvKernelSpecification>,
+    wanted: Option<String>,
+    language: String,
+    installing: bool,
+    error: Option<String>,
+}
+
+fn private_env() -> PathBuf {
+    paths::data_dir().join("notebook-python")
+}
+
+fn private_kernel() -> KernelSpecification {
+    let python = private_env().join("bin/python");
+    KernelSpecification::Jupyter(LocalKernelSpecification {
+        name: "python3".to_string(),
+        path: python.clone(),
+        kernelspec: JupyterKernelspec {
+            argv: vec![
+                python.to_string_lossy().into_owned(),
+                "-m".to_string(),
+                "ipykernel_launcher".to_string(),
+                "-f".to_string(),
+                "{connection_file}".to_string(),
+            ],
+            display_name: "Python 3 (semi-colon)".to_string(),
+            language: "python".to_string(),
+            interrupt_mode: None,
+            metadata: None,
+            env: None,
+        },
+    })
+}
+
+fn on_path(program: &str) -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?)
+        .map(|dir| dir.join(program))
+        .find(|candidate| candidate.is_file())
+}
+
+/// Installs IRkernel into the user's R library and registers it, without needing Jupyter.
+const INSTALL_R_KERNEL: &str = r#\"
+lib <- Sys.getenv(\"R_LIBS_USER\")
+dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+.libPaths(c(lib, .libPaths()))
+if (!requireNamespace(\"IRkernel\", quietly = TRUE))
+  install.packages(\"IRkernel\", lib = lib, repos = \"https://cloud.r-project.org\")
+if (!requireNamespace(\"IRkernel\", quietly = TRUE)) stop(\"IRkernel did not install\")
+spec <- if (Sys.info()[[\"sysname\"]] == \"Darwin\") \"~/Library/Jupyter/kernels/ir\" else \"~/.local/share/jupyter/kernels/ir\"
+dir.create(spec, recursive = TRUE, showWarnings = FALSE)
+writeLines('{\"argv\": [\"R\", \"--slave\", \"-e\", \"IRkernel::main()\", \"--args\", \"{connection_file}\"], \"display_name\": \"R\", \"language\": \"R\"}', file.path(spec, \"kernel.json\"))
+\"#;
+
+'''
+
+OFFER_METHODS = '''    fn launch_found(
+        &mut self,
+        wanted: Option<String>,
+        language: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.find_kernel(wanted.as_deref(), language, cx) {
+            Some(spec) => self.launch_kernel_with_spec(spec, window, cx),
+            None => self.kernel_errored(format!("no {language} kernel is installed"), cx),
+        }
+    }
+
+    fn missing_package(
+        &self,
+        wanted: Option<String>,
+        language: &str,
+        cx: &App,
+    ) -> Option<KernelOffer> {
+        let store = ReplStore::global(cx).read(cx);
+        let usable = |spec: &KernelSpecification| {
+            spec.has_ipykernel() && spec.language().to_lowercase() == language
+        };
+        if store.selected_kernel(self.worktree_id).is_some_and(usable) {
+            return None;
+        }
+        let specs = || store.kernel_specifications_for_worktree(self.worktree_id);
+        let offer = |question: String, steps, marker, project_env| {
+            Some(KernelOffer {
+                question,
+                steps,
+                marker,
+                project_env,
+                wanted: wanted.clone(),
+                language: language.to_string(),
+                installing: false,
+                error: None,
+            })
+        };
+        let words = |words: &[&str]| words.iter().map(|word| word.to_string()).collect::<Vec<_>>();
+        match language {
+            "python" => {
+                let root = self
+                    .project
+                    .read(cx)
+                    .worktree_for_id(self.worktree_id, cx)?
+                    .read(cx)
+                    .abs_path();
+                let project_env = specs().find_map(|spec| match spec {
+                    KernelSpecification::PythonEnv(env) if env.path.starts_with(&root) => Some(env),
+                    _ => None,
+                });
+                if let Some(env) = project_env {
+                    if env.has_ipykernel {
+                        return None;
+                    }
+                    let python = env.path.to_string_lossy().into_owned();
+                    let step = match on_path("uv") {
+                        Some(uv) if env.is_uv() => {
+                            (uv, words(&["pip", "install", "ipykernel", "--python", &python]))
+                        }
+                        _ => (env.path.clone(), words(&["-m", "pip", "install", "ipykernel"])),
+                    };
+                    return offer(
+                        format!(
+                            "Running cells needs ipykernel. Install it in this project's {}?",
+                            env.name
+                        ),
+                        vec![step],
+                        None,
+                        Some(env.clone()),
+                    );
+                }
+                if specs().any(usable) || private_env().join("ready").is_file() {
+                    return None;
+                }
+                let python = on_path("python3")?;
+                let dir = private_env();
+                let target = dir.to_string_lossy().into_owned();
+                offer(
+                    "Running cells needs ipykernel. Install it in a private environment kept by semi-colon?"
+                        .to_string(),
+                    vec![
+                        (python, words(&["-m", "venv", &target])),
+                        (dir.join("bin/python"), words(&["-m", "pip", "install", "ipykernel"])),
+                    ],
+                    Some(dir.join("ready")),
+                    None,
+                )
+            }
+            "r" => {
+                if specs().any(usable) {
+                    return None;
+                }
+                let rscript = on_path("Rscript")?;
+                offer(
+                    "Running R cells needs the IRkernel package. Install it in your R library?"
+                        .to_string(),
+                    vec![(rscript, words(&["-e", INSTALL_R_KERNEL]))],
+                    None,
+                    None,
+                )
+            }
+            _ => None,
+        }
+    }
+
+    fn install_kernel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(offer) = self.offer.as_mut() else {
+            return;
+        };
+        offer.installing = true;
+        offer.error = None;
+        let (steps, marker) = (offer.steps.clone(), offer.marker.clone());
+        cx.notify();
+
+        let install = cx.background_spawn(async move {
+            for (program, args) in steps {
+                let output = util::command::new_command(&program)
+                    .args(&args)
+                    .output()
+                    .await?;
+                if !output.status.success() {
+                    let text = String::from_utf8_lossy(&output.stderr);
+                    let reason = text.lines().rev().find(|line| !line.trim().is_empty());
+                    anyhow::bail!("{}", reason.unwrap_or("unknown error"));
+                }
+            }
+            if let Some(marker) = marker {
+                std::fs::write(marker, "")?;
+            }
+            anyhow::Ok(())
+        });
+
+        cx.spawn_in(window, async move |this, cx| {
+            let result = install.await;
+            this.update_in(cx, |this, window, cx| {
+                let Some(mut offer) = this.offer.take() else {
+                    return;
+                };
+                match result {
+                    Ok(()) => {
+                        if let Some(env) = &offer.project_env {
+                            ReplStore::global(cx)
+                                .update(cx, |store, cx| store.mark_ipykernel_installed(cx, env));
+                        }
+                        this.launch_kernel(window, cx);
+                    }
+                    Err(error) => {
+                        offer.installing = false;
+                        offer.error = Some(error.to_string());
+                        this.offer = Some(offer);
+                    }
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn render_offer(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+        let offer = self.offer.as_ref()?;
+        let text = match (&offer.error, offer.installing) {
+            (_, true) => "Installing. This can take a few minutes.".to_string(),
+            (Some(error), false) => format!("Install failed: {error}"),
+            (None, false) => offer.question.clone(),
+        };
+        let accept = if offer.error.is_some() { "Try again" } else { "Install" };
+        Some(
+            h_flex()
+                .w_full()
+                .flex_none()
+                .px_3()
+                .py_1()
+                .gap_3()
+                .border_b_1()
+                .border_color(cx.theme().colors().border)
+                .bg(cx.theme().colors().elevated_surface_background)
+                .child(Label::new(text).size(LabelSize::Small))
+                .child(div().flex_1())
+                .when(!offer.installing, |bar| {
+                    bar.child(
+                        Button::new("kernel-install", accept)
+                            .label_size(LabelSize::Small)
+                            .color(Color::Accent)
+                            .on_click(cx.listener(|this, _, window, cx| this.install_kernel(window, cx))),
+                    )
+                    .child(
+                        Button::new("kernel-decline", "Not now")
+                            .label_size(LabelSize::Small)
+                            .color(Color::Muted)
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                let Some(offer) = this.offer.take() else {
+                                    return;
+                                };
+                                this.launch_found(offer.wanted, &offer.language, window, cx);
+                                cx.notify();
+                            })),
+                    )
+                }),
+        )
+    }
+
 '''

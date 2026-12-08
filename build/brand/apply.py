@@ -299,6 +299,10 @@ import notebook
 
 notebook.apply(edit, read, write)
 
+import report
+
+report.apply(edit, read, write)
+
 for path, content in BUFFER.items():
     if not path.endswith("one/one.json"):
         put(SRC / path, content.encode())
