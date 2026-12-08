@@ -10,9 +10,12 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 - **Layout:** one slim icon strip on the left, a quiet terminal header, a ▶ button in the top bar.
 - **Motion:** short animations when you focus a pane, open or save a file, or run a task. Nothing
   moves while you are idle, and `"reduce_motion"` turns them off.
-- **Defaults:** JetBrains keymap, autosave, AI completion off, telemetry off.
+- **Notebooks:** open, edit and run `.ipynb` files.
+- **Defaults:** JetBrains keymap, autosave, AI completion off, no usage data collected.
 
 ## Install
+
+### Linux
 
 x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 37+ and similar).
 
@@ -34,6 +37,19 @@ curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/downl
 Then run `semi-colon` (or `semi-colon my-project/`). Settings live in `~/.config/semi-colon/`,
 separate from any Zed you already have.
 
+### macOS (preview)
+
+Apple Silicon (M1 or later), macOS 12 or newer. Download
+[`semi-colon-macos-arm64.dmg`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-macos-arm64.dmg),
+open it and drag semi-colon to Applications. The app is not signed with an Apple developer
+account, so macOS blocks it the first time:
+
+1. Open semi-colon once, and close the warning.
+2. Go to **System Settings → Privacy & Security** and press **Open Anyway**.
+
+If macOS says the app is damaged instead, run `xattr -cr /Applications/semi-colon.app` in
+Terminal. There are no automatic updates on macOS yet; download the new version by hand.
+
 ## Settings worth knowing
 
 ```json
@@ -45,6 +61,21 @@ separate from any Zed you already have.
 ```
 
 `position` is `"top"` or `"bottom"`; right-clicking a file tab moves the bar too.
+
+## Notebooks
+
+Cells run on your computer, with the kernel the notebook names. `Shift+Enter` runs a cell and
+moves on; `Ctrl+Shift+Enter` runs them all. If the package needed to run cells is missing
+(`ipykernel` for Python, `IRkernel` for R), semi-colon asks before installing it: into the
+project's own virtual environment if it has one, otherwise a private one. Saving keeps text,
+tables and plots exactly as the kernel produced them.
+
+## Reporting a problem
+
+**Help → Report a Problem** opens a GitHub issue in your browser with your version and system
+filled in. After a crash, semi-colon offers to do the same with the error message. Nothing is
+sent until you submit it, and no usage data is collected. Extensions, language servers and any
+account you sign in to are still provided by their own services.
 
 ## Languages
 
@@ -71,7 +102,7 @@ source of each release. Releases are built by GitHub Actions from the tagged com
 
 ## Not yet
 
-macOS builds, a full run/debug bar, and a notebook editor (`.ipynb` files open as text).
+Database connections, API request files, a run/debug bar and LaTeX preview.
 
 ## Licence and credits
 
