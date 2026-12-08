@@ -168,14 +168,15 @@ fn start(workspace: &mut Workspace, debug: bool, window: &mut Window, cx: &mut C
                         locator_name: Some("rust-cargo-locator".into()),
                     }),
                 ),
-                plan::Debug::DotNet { dir } => (
+                plan::Debug::DotNet { dir, project } => (
                     "netcoredbg",
                     json!({}),
                     Some(BuildTaskDefinition::Template {
                         task_template: TaskTemplate {
-                            label: "dotnet run".into(),
+                            label: "dotnet build".into(),
                             command: "dotnet".into(),
-                            args: vec!["run".into()],
+                            // the shape the C# extension's locator reads: build, then project
+                            args: vec!["build".into(), project.to_string_lossy().into_owned()],
                             cwd: Some(dir.to_string_lossy().into_owned()),
                             ..Default::default()
                         },

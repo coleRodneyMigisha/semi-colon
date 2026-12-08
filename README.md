@@ -23,7 +23,8 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 |---|---|---|
 | Linux, x86_64, glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 37+ and similar) | yes | [apt](#debian-ubuntu-and-relatives) or [the install script](#any-linux-distribution-without-root) |
 | macOS 12 or newer on Apple Silicon (M1 or later) | preview | [disk image](#macos-preview) |
-| Windows, Intel Macs, ARM Linux | not yet | |
+| Windows 10 (1809 or newer) and Windows 11, x86_64 | preview | [installer](#windows-preview) |
+| Intel Macs, ARM Linux, ARM Windows | not yet | |
 
 ### Debian, Ubuntu and relatives
 
@@ -116,10 +117,33 @@ Applications again, choosing **Replace**; your settings are kept.
 The macOS build is new. Please
 [open an issue](https://github.com/coleRodneyMigisha/semi-colon/issues) if something is wrong.
 
+### Windows (preview)
+
+1. Download [`semi-colon-windows-x86_64-setup.exe`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-windows-x86_64-setup.exe).
+2. Open it. Windows shows **"Windows protected your PC"** because the installer is not signed with
+   a paid certificate: click **More info**, then **Run anyway**.
+3. Accept the licence and choose the extras: a desktop shortcut, and **Open with semi-colon** in
+   the right-click menu. It installs for your account only and needs no administrator rights.
+4. Start semi-colon from the Start menu.
+
+**Without installing:** download
+[`semi-colon-windows-x86_64.zip`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-windows-x86_64.zip), unzip it and run
+`semi-colon\semi-colon.exe`.
+
+**Update:** there are no automatic updates on Windows yet. Close semi-colon, download the new
+installer and run it; your settings are kept.
+
+**Remove:** **Settings → Apps → Installed apps → semi-colon → Uninstall**. Your settings stay in
+`%APPDATA%\semi-colon`.
+
+The Windows build is new. Please
+[open an issue](https://github.com/coleRodneyMigisha/semi-colon/issues) if something is wrong.
+
 ### Tools for running your code
 
 semi-colon uses the compilers and runtimes on your computer. Install only what you use. Your
-settings are kept in `~/.config/semi-colon/` on every system, separate from any Zed you have.
+settings are kept in `~/.config/semi-colon/` (on Windows, `%APPDATA%\semi-colon`), separate from any
+Zed you have.
 
 | For | Debian, Ubuntu | Fedora | macOS ([Homebrew](https://brew.sh)) |
 |---|---|---|---|
@@ -130,6 +154,19 @@ settings are kept in `~/.config/semi-colon/` on every system, separate from any 
 | Java | `sudo apt install default-jdk` | `sudo dnf install java-latest-openjdk-devel` | `brew install openjdk` |
 | R | `sudo apt install r-base` | `sudo dnf install R` | `brew install --cask r` |
 | LaTeX preview | `sudo apt install latexmk texlive-latex-extra texlive-xetex poppler-utils` | `sudo dnf install latexmk texlive-scheme-medium poppler-utils` | `brew install --cask mactex-no-gui`, `brew install poppler` |
+
+On **Windows**, run these in PowerShell, then restart semi-colon so it sees the new programs:
+
+| For | Command |
+|---|---|
+| C, C++ (with make) | `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT` |
+| CMake projects | `winget install -e --id Kitware.CMake` |
+| C# | `winget install -e --id Microsoft.DotNet.SDK.10` |
+| Python | `winget install -e --id Python.Python.3.13` |
+| JavaScript, TypeScript | `winget install -e --id OpenJS.NodeJS.LTS` |
+| Java | `winget install -e --id Microsoft.OpenJDK.21` |
+| R | `winget install -e --id RProject.R` |
+| LaTeX preview | `winget install -e --id MiKTeX.MiKTeX`, `winget install -e --id StrawberryPerl.StrawberryPerl`, `winget install -e --id oschwartz10612.Poppler` |
 
 Rust is best installed with [rustup](https://rustup.rs). Where your distribution has no
 `dotnet-sdk-10.0` package (Debian, older Ubuntu), follow
@@ -207,7 +244,7 @@ with **Ctrl+F8**. The arrow beside them lists every task in the project.
 | Python | the project's `.venv` Python, else `python3` | yes |
 | JavaScript, TypeScript | `node` (TypeScript needs Node 22.6+, or `tsx` in the project) | yes |
 | C, C++ | see below | yes (not for Makefile projects) |
-| C# | `dotnet run` in a project; a single file needs .NET 10 | yes, in a project |
+| C# | `dotnet run` in a project; a single file needs .NET 10 | yes, in a project (on Linux: Ubuntu 24.04, Debian 13, Fedora 39 or newer) |
 | Rust | `cargo run` in a project, else `rustc` | yes |
 | Java | `java File.java`, or `mvn compile exec:java` beside a `pom.xml` | yes (needs a JDK) |
 | R, shell | `Rscript`, `bash` | no |
@@ -226,6 +263,10 @@ The debuggers download themselves the first time. For anything ▶ does not cove
 3. **Neither:** compiles the file with `main` together with the other `.c` (or `.cpp`) files
    beside it that have no `main`, so a program split over several files works, and a folder of
    separate exercises does too.
+
+For a CMake project, ▶ also leaves `build/compile_commands.json` so completion understands your
+include folders (not on Windows). Without CMake, if the editor underlines C++20 features that build
+fine, add a file called `compile_flags.txt` containing `-std=c++20` to the folder.
 
 ### C#
 

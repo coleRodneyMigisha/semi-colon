@@ -51,7 +51,7 @@ pub enum Debug {
     /// the cargo project: the editor works out which program was built
     Cargo { dir: PathBuf },
     /// a .NET project: the C# extension works out which program was built
-    DotNet { dir: PathBuf },
+    DotNet { dir: PathBuf, project: PathBuf },
     /// the Java adapter finds the main class itself
     Java,
 }
@@ -234,11 +234,30 @@ fn native(file: &Path, root: &Path, scratch: &Path, cpp: bool) -> Option<Plan> {
         });
         let compile = then(
             &shell(
-                "cmake -S \"$SC_PROJECT\" -B \"$SC_BUILD\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=\"$SC_BUILD/bin\"",
+                "cmake -S \"$SC_PROJECT\" -B \"$SC_BUILD\" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_RUNTIME_OUTPUT_DIRECTORY=\"$SC_BUILD/bin\"",
                 "cmake -S $env:SC_PROJECT -B $env:SC_BUILD -DCMAKE_BUILD_TYPE=Debug \"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$env:SC_BUILD/bin\" \"-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG=$env:SC_BUILD/bin\"",
             ),
             &shell("cmake --build \"$SC_BUILD\"", "cmake --build $env:SC_BUILD"),
         );
+        // Without Visual Studio, CMake on Windows needs to be told to use the MinGW compiler.
+        let compile = if WINDOWS {
+            format!(
+                "if (-not $env:CMAKE_GENERATOR -and -not (Test-Path \"${{env:ProgramFiles(x86)}}\\Microsoft Visual Studio\\Installer\\vswhere.exe\") -and (Get-Command mingw32-make -ErrorAction SilentlyContinue)) {{ $env:CMAKE_GENERATOR = 'MinGW Makefiles' }}; {compile}"
+            )
+        } else {
+            compile
+        };
+        // The editor reads `build/compile_commands.json` to understand the project's include
+        // folders and C++ standard. Give it one, unless the project has a build of its own there.
+        // (Visual Studio's generator, CMake's default on Windows, does not write one.)
+        let compile = if WINDOWS || project.join("build/CMakeCache.txt").exists() {
+            compile
+        } else {
+            then(
+                &compile,
+                "cmake -E copy_if_different \"$SC_BUILD/compile_commands.json\" \"$SC_PROJECT/build/compile_commands.json\"",
+            )
+        };
         let mut env = vec![
             ("SC_PROJECT".to_string(), path(&project)),
             ("SC_BUILD".to_string(), path(&build)),
@@ -337,7 +356,7 @@ fn csharp(file: &Path, root: &Path) -> Option<Plan> {
                 env: vec![("SC_PROJECT".to_string(), project.to_string_lossy().into_owned())],
                 cwd: dir.clone(),
             },
-            debug: Some(Debug::DotNet { dir }),
+            debug: Some(Debug::DotNet { dir, project }),
         },
         None => Plan {
             run: Command {
@@ -547,6 +566,7 @@ mod tests {
         write("cm/src/main.cpp", "#include <iostream>\nint main(){std::cout<<\"from cmake\\n\";}\n");
         let cmake = plan(&root.join("cm/src/main.cpp"), &root, &scratch).unwrap();
         assert!(run(cmake.run).ends_with("from cmake\n"));
+        assert!(WINDOWS || root.join("cm/build/compile_commands.json").is_file());
         assert!(matches!(cmake.debug, Some(Debug::Compiled { program, .. }) if program.ends_with(format!("bin/hello{}", std::env::consts::EXE_SUFFIX)) && program.exists()));
         write("mk/Makefile", &format!("app{0}: src/main.c\n\tgcc src/main.c -o app{0}\n", std::env::consts::EXE_SUFFIX));
         write("mk/src/main.c", "#include <stdio.h>\nint main(void){puts(\"from make\");return 0;}\n");
