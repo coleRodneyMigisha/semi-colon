@@ -14,6 +14,7 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 - **Databases:** a side panel for PostgreSQL, MySQL and SQLite.
 - **API requests:** send requests from `.http` files; import Postman collections.
 - **Run and debug:** ▶ runs the file you are in; the bug button debugs it.
+- **LaTeX:** edit `.tex` files with the PDF beside them, rebuilt when you save.
 - **Defaults:** JetBrains keymap, autosave, AI completion off, no usage data collected.
 
 ## Install
@@ -132,6 +133,23 @@ with **Ctrl+F8**. The arrow beside them lists every task in the project.
 The debuggers download themselves the first time. For projects with several C or C++ files, write a
 task or a `.zed/debug.json`.
 
+## LaTeX
+
+In a `.tex` file press **▶** (or **Ctrl+Shift+V**, **⌘+Shift+V** on macOS). The PDF opens beside
+the source and is rebuilt each time you save; errors appear above it with their line. Editing a
+chapter file previews the whole document: semi-colon finds the main file, or you can name it with
+`% !TEX root = ../main.tex` on the first line.
+
+It uses your own LaTeX (`latexmk`, or `tectonic`) and poppler to draw the pages:
+
+```sh
+sudo apt install latexmk texlive-latex-extra poppler-utils        # Debian, Ubuntu
+sudo dnf install latexmk texlive-scheme-medium poppler-utils      # Fedora
+brew install --cask mactex-no-gui && brew install poppler         # macOS
+```
+
+The preview shows the first 60 pages.
+
 ## Reporting a problem
 
 **Help → Report a Problem** opens a GitHub issue in your browser with your version and system
@@ -161,10 +179,6 @@ sh build/compile.sh     # Docker; about 40 GB of disk and 16 GB of memory
 `build/brand/` holds every change as scripts applied to an unmodified Zed v1.31.0 checkout
 (commit `d62d34e7670e83f6972ce583a54530bab66e8d9e`). That tag plus this repository is the complete
 source of each release. Releases are built by GitHub Actions from the tagged commit.
-
-## Not yet
-
-LaTeX preview.
 
 ## Licence and credits
 
