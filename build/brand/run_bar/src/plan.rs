@@ -211,7 +211,7 @@ fn cmake_programs(list: &str) -> Vec<String> {
 
 const MAKE: &str = r#"sh -c 'make && if grep -qs "^run[ ]*:" Makefile makefile GNUmakefile; then make run; else p=$(find . -maxdepth 2 -type f -perm -u+x ! -name "*.*" -exec ls -t {} + | head -n 1); if [ -n "$p" ]; then "$p"; else echo "make finished; no program to run was found"; fi; fi'"#;
 
-const MAKE_WINDOWS: &str = r#"$make = Get-Command make, mingw32-make -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $make) { Write-Host 'make was not found'; exit 1 }; & $make.Source; if ($LASTEXITCODE -eq 0) { if (Select-String -Quiet -Pattern '^run[ ]*:' -Path Makefile, makefile, GNUmakefile -ErrorAction SilentlyContinue) { & $make.Source run } else { $program = Get-ChildItem -Recurse -Depth 1 -Filter *.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($program) { & $program.FullName } else { Write-Host 'make finished; no program to run was found' } } }"#;
+const MAKE_WINDOWS: &str = r#"$make = Get-Command make, mingw32-make -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $make) { Write-Host 'make was not found'; exit 1 }; & $make.Source; if ($LASTEXITCODE -eq 0) { $files = Get-ChildItem -File | Where-Object { $_.Name -in 'Makefile', 'GNUmakefile' }; if ($files | Select-String -Quiet -Pattern '^run[ ]*:') { & $make.Source run } else { $program = Get-ChildItem -Recurse -Depth 1 -Filter *.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1; if ($program) { & $program.FullName } else { Write-Host 'make finished; no program to run was found' } } }"#;
 
 /// A C or C++ file: its CMake project, its Makefile, or the sources beside it.
 fn native(file: &Path, root: &Path, scratch: &Path, cpp: bool) -> Option<Plan> {
