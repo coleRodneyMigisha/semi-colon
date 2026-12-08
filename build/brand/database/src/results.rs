@@ -53,9 +53,14 @@ pub fn show(
                 run: None,
             });
             // not activated: typing, and newly opened files, stay where they were
+            let focused = window.focused(cx);
             let active = workspace.active_pane().clone();
             let below = workspace.split_pane(active, SplitDirection::Down, window, cx);
             workspace.add_item(below, Box::new(view.clone()), None, false, false, window, cx);
+            // a new pane takes the focus; give it back
+            if let Some(focused) = focused {
+                window.focus(&focused, cx);
+            }
             view
         }
     };
