@@ -140,7 +140,7 @@ OURS = {  # Zed's icon key -> our drawing
     "python": "python", "java": "java", "c": "c", "cpp": "cpp", "rust": "rust", "javascript": "javascript",
     "typescript": "typescript", "r": "r", "storage": "sql", "html": "html", "css": "css", "json": "json",
     "markdown": "markdown", "terminal": "shell", "docker": "docker", "toml": "toml", "settings": "toml",
-    "ipynb": "notebook", "vcs": "git", "default": "file", "document": "file",
+    "ipynb": "notebook", "vcs": "git", "csharp": "csharp", "default": "file", "document": "file",
 }
 theme_file = "crates/theme/src/icon_theme.rs"
 text = read(theme_file)
@@ -158,10 +158,12 @@ for taken in ('"csv", ', '"psv", ', '"sql",', '"ssv", ', '"tsv",'):
     text = text[:start] + text[start:end].replace(taken, "", 1) + text[end:]
 old = "const FILE_SUFFIXES_BY_ICON_KEY: &[(&str, &[&str])] = &[\n"
 assert old in text
-text = text.replace(old, old + '    ("csv", &["csv", "tsv", "psv", "ssv"]),\n    ("sql", &["sql"]),\n')
+text = text.replace(old, old + '    ("csv", &["csv", "tsv", "psv", "ssv"]),\n    ("sql", &["sql"]),\n'
+                    '    ("latex", &["tex", "sty", "cls", "bib", "bst"]),\n')
 old = "const FILE_ICONS: &[(&str, &str)] = &[\n"
 assert old in text
-text = text.replace(old, old + '    ("csv", "images/semi_colon/csv.svg"),\n    ("sql", "images/semi_colon/sql.svg"),\n')
+text = text.replace(old, old + '    ("csv", "images/semi_colon/csv.svg"),\n    ("sql", "images/semi_colon/sql.svg"),\n'
+                    '    ("latex", "images/semi_colon/latex.svg"),\n')
 write(theme_file, text)
 
 # ---------- theme ----------
