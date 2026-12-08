@@ -74,7 +74,7 @@ impl ResultsView {
             this.update(cx, |this, cx| {
                 this.state = match result {
                     Ok(grid) => Self::done(grid, started, cx),
-                    Err(error) => State::Failed(format!("{error:#}")),
+                    Err(error) => State::Failed(error.to_string()),
                 };
                 cx.notify();
             })

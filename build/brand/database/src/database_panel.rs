@@ -225,7 +225,7 @@ impl DatabasePanel {
                 if let Some(entry) = this.expanded.get_mut(&name) {
                     *entry = match tables {
                         Ok(tables) => Tables::Loaded(tables),
-                        Err(error) => Tables::Failed(format!("{error:#}")),
+                        Err(error) => Tables::Failed(error.to_string()),
                     };
                     cx.notify();
                 }
