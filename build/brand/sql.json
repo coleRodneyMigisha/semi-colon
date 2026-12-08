@@ -1,0 +1,298 @@
+{
+ "SELECT": {
+  "prefix": "SELECT",
+  "body": "SELECT",
+  "description": "SQL keyword"
+ },
+ "FROM": {
+  "prefix": "FROM",
+  "body": "FROM",
+  "description": "SQL keyword"
+ },
+ "WHERE": {
+  "prefix": "WHERE",
+  "body": "WHERE",
+  "description": "SQL keyword"
+ },
+ "GROUP BY": {
+  "prefix": "GROUP BY",
+  "body": "GROUP BY",
+  "description": "SQL keyword"
+ },
+ "ORDER BY": {
+  "prefix": "ORDER BY",
+  "body": "ORDER BY",
+  "description": "SQL keyword"
+ },
+ "HAVING": {
+  "prefix": "HAVING",
+  "body": "HAVING",
+  "description": "SQL keyword"
+ },
+ "LIMIT": {
+  "prefix": "LIMIT",
+  "body": "LIMIT",
+  "description": "SQL keyword"
+ },
+ "OFFSET": {
+  "prefix": "OFFSET",
+  "body": "OFFSET",
+  "description": "SQL keyword"
+ },
+ "DISTINCT": {
+  "prefix": "DISTINCT",
+  "body": "DISTINCT",
+  "description": "SQL keyword"
+ },
+ "AS": {
+  "prefix": "AS",
+  "body": "AS",
+  "description": "SQL keyword"
+ },
+ "AND": {
+  "prefix": "AND",
+  "body": "AND",
+  "description": "SQL keyword"
+ },
+ "OR": {
+  "prefix": "OR",
+  "body": "OR",
+  "description": "SQL keyword"
+ },
+ "NOT": {
+  "prefix": "NOT",
+  "body": "NOT",
+  "description": "SQL keyword"
+ },
+ "NULL": {
+  "prefix": "NULL",
+  "body": "NULL",
+  "description": "SQL keyword"
+ },
+ "IS NULL": {
+  "prefix": "IS NULL",
+  "body": "IS NULL",
+  "description": "SQL keyword"
+ },
+ "IS NOT NULL": {
+  "prefix": "IS NOT NULL",
+  "body": "IS NOT NULL",
+  "description": "SQL keyword"
+ },
+ "IN": {
+  "prefix": "IN",
+  "body": "IN",
+  "description": "SQL keyword"
+ },
+ "BETWEEN": {
+  "prefix": "BETWEEN",
+  "body": "BETWEEN",
+  "description": "SQL keyword"
+ },
+ "LIKE": {
+  "prefix": "LIKE",
+  "body": "LIKE",
+  "description": "SQL keyword"
+ },
+ "EXISTS": {
+  "prefix": "EXISTS",
+  "body": "EXISTS",
+  "description": "SQL keyword"
+ },
+ "UNION ALL": {
+  "prefix": "UNION ALL",
+  "body": "UNION ALL",
+  "description": "SQL keyword"
+ },
+ "INNER JOIN": {
+  "prefix": "INNER JOIN",
+  "body": "INNER JOIN",
+  "description": "SQL keyword"
+ },
+ "LEFT JOIN": {
+  "prefix": "LEFT JOIN",
+  "body": "LEFT JOIN",
+  "description": "SQL keyword"
+ },
+ "RIGHT JOIN": {
+  "prefix": "RIGHT JOIN",
+  "body": "RIGHT JOIN",
+  "description": "SQL keyword"
+ },
+ "FULL JOIN": {
+  "prefix": "FULL JOIN",
+  "body": "FULL JOIN",
+  "description": "SQL keyword"
+ },
+ "CROSS JOIN": {
+  "prefix": "CROSS JOIN",
+  "body": "CROSS JOIN",
+  "description": "SQL keyword"
+ },
+ "UPDATE": {
+  "prefix": "UPDATE",
+  "body": "UPDATE",
+  "description": "SQL keyword"
+ },
+ "SET": {
+  "prefix": "SET",
+  "body": "SET",
+  "description": "SQL keyword"
+ },
+ "DELETE FROM": {
+  "prefix": "DELETE FROM",
+  "body": "DELETE FROM",
+  "description": "SQL keyword"
+ },
+ "VALUES": {
+  "prefix": "VALUES",
+  "body": "VALUES",
+  "description": "SQL keyword"
+ },
+ "RETURNING": {
+  "prefix": "RETURNING",
+  "body": "RETURNING",
+  "description": "SQL keyword"
+ },
+ "DROP TABLE": {
+  "prefix": "DROP TABLE",
+  "body": "DROP TABLE",
+  "description": "SQL keyword"
+ },
+ "ALTER TABLE": {
+  "prefix": "ALTER TABLE",
+  "body": "ALTER TABLE",
+  "description": "SQL keyword"
+ },
+ "ADD COLUMN": {
+  "prefix": "ADD COLUMN",
+  "body": "ADD COLUMN",
+  "description": "SQL keyword"
+ },
+ "PRIMARY KEY": {
+  "prefix": "PRIMARY KEY",
+  "body": "PRIMARY KEY",
+  "description": "SQL keyword"
+ },
+ "FOREIGN KEY": {
+  "prefix": "FOREIGN KEY",
+  "body": "FOREIGN KEY",
+  "description": "SQL keyword"
+ },
+ "REFERENCES": {
+  "prefix": "REFERENCES",
+  "body": "REFERENCES",
+  "description": "SQL keyword"
+ },
+ "UNIQUE": {
+  "prefix": "UNIQUE",
+  "body": "UNIQUE",
+  "description": "SQL keyword"
+ },
+ "DEFAULT": {
+  "prefix": "DEFAULT",
+  "body": "DEFAULT",
+  "description": "SQL keyword"
+ },
+ "CHECK": {
+  "prefix": "CHECK",
+  "body": "CHECK",
+  "description": "SQL keyword"
+ },
+ "INTEGER": {
+  "prefix": "INTEGER",
+  "body": "INTEGER",
+  "description": "SQL keyword"
+ },
+ "TEXT": {
+  "prefix": "TEXT",
+  "body": "TEXT",
+  "description": "SQL keyword"
+ },
+ "BOOLEAN": {
+  "prefix": "BOOLEAN",
+  "body": "BOOLEAN",
+  "description": "SQL keyword"
+ },
+ "TIMESTAMP": {
+  "prefix": "TIMESTAMP",
+  "body": "TIMESTAMP",
+  "description": "SQL keyword"
+ },
+ "NUMERIC": {
+  "prefix": "NUMERIC",
+  "body": "NUMERIC",
+  "description": "SQL keyword"
+ },
+ "SERIAL": {
+  "prefix": "SERIAL",
+  "body": "SERIAL",
+  "description": "SQL keyword"
+ },
+ "ASC": {
+  "prefix": "ASC",
+  "body": "ASC",
+  "description": "SQL keyword"
+ },
+ "DESC": {
+  "prefix": "DESC",
+  "body": "DESC",
+  "description": "SQL keyword"
+ },
+ "BEGIN": {
+  "prefix": "BEGIN",
+  "body": "BEGIN",
+  "description": "SQL keyword"
+ },
+ "COMMIT": {
+  "prefix": "COMMIT",
+  "body": "COMMIT",
+  "description": "SQL keyword"
+ },
+ "ROLLBACK": {
+  "prefix": "ROLLBACK",
+  "body": "ROLLBACK",
+  "description": "SQL keyword"
+ },
+ "Select from table": {
+  "prefix": "selectfrom",
+  "body": [
+   "SELECT ${1:*}",
+   "FROM ${2:table}",
+   "WHERE ${3:condition};"
+  ],
+  "description": "Select from table"
+ },
+ "Create table": {
+  "prefix": "CREATE TABLE",
+  "body": [
+   "CREATE TABLE ${1:name} (",
+   "    id SERIAL PRIMARY KEY,",
+   "    $0",
+   ");"
+  ],
+  "description": "Create table"
+ },
+ "Insert row": {
+  "prefix": "INSERT INTO",
+  "body": [
+   "INSERT INTO ${1:table} (${2:columns})",
+   "VALUES (${3:values});"
+  ],
+  "description": "Insert row"
+ },
+ "Join": {
+  "prefix": "joinon",
+  "body": "JOIN ${1:table} ON ${1:table}.${2:id} = ${3:other}.${4:id}",
+  "description": "Join"
+ },
+ "Count by group": {
+  "prefix": "countby",
+  "body": [
+   "SELECT ${1:column}, COUNT(*)",
+   "FROM ${2:table}",
+   "GROUP BY ${1:column};"
+  ],
+  "description": "Count by group"
+ }
+}

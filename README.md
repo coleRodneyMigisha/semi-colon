@@ -55,9 +55,9 @@ network connection once. Some also need the language itself installed:
 |---|---|
 | Python, JavaScript, TypeScript, C, C++ | nothing |
 | Java | nothing for completion and errors (a JDK is fetched for the server); a JDK to run code |
-| Rust | `cargo` and `rustc` |
-| R | R with the `languageserver` package |
-| SQL | highlighting only |
+| Rust | a current Rust from [rustup](https://rustup.rs), plus `rustup component add rust-src` (distro packages are often too old) |
+| R | R with the `languageserver` and `lintr` packages |
+| SQL | nothing: errors use the PostgreSQL dialect; keywords complete offline; table and column names need a [database connection](https://pg-language-server.com/) |
 
 ## Build it yourself
 

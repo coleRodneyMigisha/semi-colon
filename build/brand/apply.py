@@ -278,6 +278,18 @@ write(defaults, text[:start] + block + text[end:])
 edit(defaults, '"lsp": {\n    // Specify the LSP name as a key here.\n',
      '"lsp": {\n    "jdtls": { "settings": { "jdk_auto_download": true } },\n    // Specify the LSP name as a key here.\n')
 
+# ---------- SQL ----------
+# SQL's language server only completes against a live database, so ship the keywords ourselves
+put(SRC / "crates/snippet_provider/src/semi_colon_sql.json", (HERE / "sql.json").read_bytes())
+edit("crates/snippet_provider/src/lib.rs", "    SnippetRegistry::init_global(cx);\n    extension_snippet::init(cx);\n",
+     "    SnippetRegistry::init_global(cx);\n"
+     "    SnippetRegistry::global(cx)\n"
+     "        .register_snippets(\"sql\".as_ref(), include_str!(\"semi_colon_sql.json\"))\n"
+     "        .log_err();\n"
+     "    extension_snippet::init(cx);\n")
+edit(defaults, '"auto_install_extensions": {\n    "html": true,\n',
+     '"auto_install_extensions": {\n    "postgres-language-server": true,\n    "html": true,\n')
+
 # ---------- layout (step 3) ----------
 import layout
 
