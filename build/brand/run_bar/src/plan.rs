@@ -502,7 +502,7 @@ mod tests {
         std::fs::write(root.join("app/Cargo.toml"), "").unwrap();
 
         let python = plan(&root.join("app/main.py"), &root, &scratch).unwrap();
-        assert!(python.run.env.iter().any(|(k, v)| k == "SC_PYTHON" && v.ends_with(venv)));
+        assert!(python.run.env.iter().any(|(k, v)| k == "SC_PYTHON" && Path::new(v).ends_with(venv)));
         assert_eq!(python.run.cwd, root.join("app"));
 
         let rust = plan(&root.join("app/src/main.rs"), &root, &scratch).unwrap();
