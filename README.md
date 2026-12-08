@@ -7,12 +7,13 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 ## What it changes
 
 - **Look:** its own dark theme, neon file icons, JetBrains Mono, and a neon terminal palette.
-- **Layout:** one slim icon strip on the left, a quiet terminal header, a ▶ button in the top bar.
+- **Layout:** one slim icon strip on the left, a quiet terminal header, run and debug buttons in the top bar.
 - **Motion:** short animations when you focus a pane, open or save a file, or run a task. Nothing
   moves while you are idle, and `"reduce_motion"` turns them off.
 - **Notebooks:** open, edit and run `.ipynb` files.
 - **Databases:** a side panel for PostgreSQL, MySQL and SQLite.
 - **API requests:** send requests from `.http` files; import Postman collections.
+- **Run and debug:** ▶ runs the file you are in; the bug button debugs it.
 - **Defaults:** JetBrains keymap, autosave, AI completion off, no usage data collected.
 
 ## Install
@@ -113,6 +114,24 @@ To bring in Postman requests, export the collection as **Collection v2.1**, then
 environments and file uploads are not imported. The file holds any tokens and passwords the
 collection held, so check it before you commit it.
 
+## Run and debug
+
+**▶** (**Shift+F10**) saves the file you are in and runs it in the terminal. The **bug** button
+(**Shift+F9**) starts the debugger on it; set breakpoints by clicking left of a line number, or
+with **Ctrl+F8**. The arrow beside them lists every task in the project.
+
+| File | ▶ runs | Debugger |
+|---|---|---|
+| Python | the project's `.venv` Python, else `python3` | yes |
+| JavaScript, TypeScript | `node` (TypeScript needs Node 22.6+, or `tsx` in the project) | yes |
+| C, C++ | compiles that one file with `cc` or `c++`, then runs it | yes |
+| Rust | `cargo run` in a project, else `rustc` | yes |
+| Java | `java File.java`, or `mvn compile exec:java` beside a `pom.xml` | yes (needs a JDK) |
+| R, shell | `Rscript`, `bash` | no |
+
+The debuggers download themselves the first time. For projects with several C or C++ files, write a
+task or a `.zed/debug.json`.
+
 ## Reporting a problem
 
 **Help → Report a Problem** opens a GitHub issue in your browser with your version and system
@@ -145,7 +164,7 @@ source of each release. Releases are built by GitHub Actions from the tagged com
 
 ## Not yet
 
-A run/debug bar and LaTeX preview.
+LaTeX preview.
 
 ## Licence and credits
 

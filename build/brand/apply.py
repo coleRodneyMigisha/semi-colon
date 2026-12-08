@@ -311,6 +311,10 @@ import http_files
 
 http_files.apply(edit, read, write)
 
+import run
+
+run.apply(edit, read, write)
+
 for path, content in BUFFER.items():
     if not path.endswith("one/one.json"):
         put(SRC / path, content.encode())
