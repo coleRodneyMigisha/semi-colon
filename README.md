@@ -124,7 +124,8 @@ The macOS build is new. Please
    a paid certificate: click **More info**, then **Run anyway**.
 3. Accept the licence and choose the extras: a desktop shortcut, and **Open with semi-colon** in
    the right-click menu. It installs for your account only and needs no administrator rights.
-4. Start semi-colon from the Start menu.
+4. Start semi-colon from the Start menu. To open folders from a terminal with `semi-colon .`, add
+   `%LOCALAPPDATA%\Programs\semi-colon\bin` to your `PATH`.
 
 **Without installing:** download
 [`semi-colon-windows-x86_64.zip`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-windows-x86_64.zip), unzip it and run

@@ -32,12 +32,15 @@ $target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "$src/targ
 
 & ./script/generate-licenses.ps1
 cargo build --release --package zed --bin semi-colon; Check
+cargo build --release --package cli; Check
 
 $work = Join-Path ([IO.Path]::GetTempPath()) "semi-colon-package"
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 $app = "$work/semi-colon"
-$null = New-Item -ItemType Directory -Force "$app/x64"
+$null = New-Item -ItemType Directory -Force "$app/x64", "$app/bin"
 Copy-Item "$target/release/semi-colon.exe" $app
+# the command line helper: the editor will not start without it
+Copy-Item "$target/release/cli.exe" "$app/bin/semi-colon.exe"
 Copy-Item "$repo/LICENSE" "$app/LICENSE.txt"
 Copy-Item assets/licenses.md "$app/third-party-licenses.md" -ErrorAction SilentlyContinue
 

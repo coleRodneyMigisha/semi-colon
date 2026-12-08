@@ -111,6 +111,10 @@ edit("crates/util/src/util.rs", "non-root usage of Zed.", "non-root usage of sem
 # ---------- logo ----------
 put(SRC / "crates/zed/resources/app-icon.png", (HERE / "app-icon.png").read_bytes())
 put(SRC / "crates/zed/resources/app-icon@2x.png", (HERE / "app-icon@2x.png").read_bytes())
+# Windows: the editor quits at startup unless it finds its command line helper, and the helper
+# must find the editor
+edit("crates/util/src/util.rs", '&["bin/zed.exe", "./cli.exe"]', '&["bin/semi-colon.exe", "./cli.exe"]')
+edit(cli, '["../Zed.exe", "../lib/zed/zed-editor.exe", "./zed.exe"]', '["../semi-colon.exe", "./semi-colon.exe"]')
 put(SRC / "crates/zed/resources/windows/app-icon.ico", (HERE / "app-icon.ico").read_bytes())
 resources = "crates/windows_resources/src/windows_resources.rs"
 edit(resources, '"stable" => ("app-icon.ico", "Zed"),', '"stable" => ("app-icon.ico", "semi-colon"),')

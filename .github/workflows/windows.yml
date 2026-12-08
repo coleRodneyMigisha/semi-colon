@@ -52,7 +52,7 @@ jobs:
           $setup = Start-Process dist/semi-colon-windows-x86_64-setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=openwith,desktopicon" -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "the installer failed with code $($setup.ExitCode)" }
           $installed = "$env:LOCALAPPDATA/Programs/semi-colon"
-          foreach ($file in "semi-colon.exe", "conpty.dll", "x64/OpenConsole.exe", "unins000.exe") {
+          foreach ($file in "semi-colon.exe", "bin/semi-colon.exe", "conpty.dll", "x64/OpenConsole.exe", "unins000.exe") {
               if (-not (Test-Path "$installed/$file")) { throw "$file was not installed" }
           }
           if (-not (Test-Path "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/semi-colon.lnk")) { throw "no Start menu entry" }
@@ -66,6 +66,7 @@ jobs:
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
           $picture.Save("$PWD/shot/windows.png")
           Copy-Item "$env:LOCALAPPDATA/semi-colon/logs/*.log" shot/ -ErrorAction SilentlyContinue
+          & "$installed/bin/semi-colon.exe" --version
           if ($editor.HasExited) { throw "semi-colon closed on its own with code $($editor.ExitCode)" }
           Stop-Process -Id $editor.Id -Force
           Start-Sleep 5
