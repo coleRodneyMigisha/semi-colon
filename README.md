@@ -140,10 +140,13 @@ the source and is rebuilt each time you save; errors appear above it with their 
 chapter file previews the whole document: semi-colon finds the main file, or you can name it with
 `% !TEX root = ../main.tex` on the first line.
 
+Papers that use `fontspec` or system fonts are built with XeLaTeX (`% !TEX program = lualatex`
+or a `latexmkrc` overrides the choice).
+
 It uses your own LaTeX (`latexmk`, or `tectonic`) and poppler to draw the pages:
 
 ```sh
-sudo apt install latexmk texlive-latex-extra poppler-utils        # Debian, Ubuntu
+sudo apt install latexmk texlive-latex-extra texlive-xetex poppler-utils   # Debian, Ubuntu
 sudo dnf install latexmk texlive-scheme-medium poppler-utils      # Fedora
 brew install --cask mactex-no-gui && brew install poppler         # macOS
 ```
