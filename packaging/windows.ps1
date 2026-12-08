@@ -1,11 +1,13 @@
-# Build semi-colon for Windows x86_64 and zip it.   packaging/windows.ps1 <outdir>
+# Build semi-colon for Windows x86_64: an installer and a portable zip.
+#   packaging/windows.ps1 <outdir> [version]        (the installer needs Inno Setup 6)
 # Needs Visual Studio's C++ tools, CMake, git, Python and rustup. Not code-signed.
-param([Parameter(Mandatory)][string]$Out)
+param([Parameter(Mandatory)][string]$Out, [string]$Version)
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path "$PSScriptRoot/..").Path
 $src = if ($env:SEMI_COLON_SRC) { $env:SEMI_COLON_SRC } else { "$repo/build/zed-src" }
 $null = New-Item -ItemType Directory -Force $Out
 $Out = (Resolve-Path $Out).Path
+if (-not $Version) { $Version = (Get-Content "$repo/build/brand/VERSION").Trim() }
 
 function Check { if ($LASTEXITCODE -ne 0) { throw "the last command failed ($LASTEXITCODE)" } }
 
@@ -50,4 +52,11 @@ $zip = "$Out/semi-colon-windows-x86_64.zip"
 Compress-Archive -Path $app -DestinationPath $zip -Force
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
 "$hash  semi-colon-windows-x86_64.zip" | Set-Content "$zip.sha256" -Encoding ascii
-Write-Host "built $zip"
+
+$iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; Check }
+& $iscc "/DAppDir=$app" "/DOut=$Out" "/DVersion=$Version" "$repo/packaging/windows.iss"; Check
+$setup = "$Out/semi-colon-windows-x86_64-setup.exe"
+$hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+"$hash  semi-colon-windows-x86_64-setup.exe" | Set-Content "$setup.sha256" -Encoding ascii
+Write-Host "built $zip and $setup"
