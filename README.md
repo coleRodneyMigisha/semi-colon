@@ -12,6 +12,7 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
   moves while you are idle, and `"reduce_motion"` turns them off.
 - **Notebooks:** open, edit and run `.ipynb` files.
 - **Databases:** a side panel for PostgreSQL, MySQL and SQLite.
+- **API requests:** send requests from `.http` files; import Postman collections.
 - **Defaults:** JetBrains keymap, autosave, AI completion off, no usage data collected.
 
 ## Install
@@ -85,6 +86,33 @@ an SQLite file, then press Enter.
 - Passwords are kept in your system keychain, not in a settings file. Without a keychain they are
   kept only until you quit.
 
+## API requests
+
+Put requests in a file ending `.http` or `.rest`, separated by `###`:
+
+```http
+@api = http://localhost:8000
+
+### List orders
+GET {{api}}/orders
+Accept: application/json
+
+### Add an order
+POST {{api}}/orders
+Content-Type: application/json
+Authorization: Basic ann secret
+
+{"customer": "Amara", "total": 42.5}
+```
+
+Click **▶ Send** above a request, or press **Ctrl+Enter** (**⌘+Enter** on macOS) inside it. The
+status, headers and body open below; JSON is laid out and highlighted.
+
+To bring in Postman requests, export the collection as **Collection v2.1**, then choose
+**File → Import Postman Collection…**. It becomes a `.http` file in your project. Scripts, tests,
+environments and file uploads are not imported. The file holds any tokens and passwords the
+collection held, so check it before you commit it.
+
 ## Reporting a problem
 
 **Help → Report a Problem** opens a GitHub issue in your browser with your version and system
@@ -117,7 +145,7 @@ source of each release. Releases are built by GitHub Actions from the tagged com
 
 ## Not yet
 
-API request files, a run/debug bar and LaTeX preview.
+A run/debug bar and LaTeX preview.
 
 ## Licence and credits
 
