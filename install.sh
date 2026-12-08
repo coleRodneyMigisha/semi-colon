@@ -20,7 +20,13 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-curl -fL --progress-bar -o "$tmp/$name" "$base/$name"
+# a slow or unsteady connection can break a download off part way: carry on from where it stopped
+for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  curl -fL --progress-bar -C - -o "$tmp/$name" "$base/$name" && break
+  [ "$attempt" = 12 ] && { echo "could not download semi-colon; check the connection and try again" >&2; exit 1; }
+  echo "the connection dropped; carrying on..." >&2
+  sleep 3
+done
 curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
 (cd "$tmp" && grep " $name\$" SHA256SUMS | sha256sum -c - >/dev/null) || { echo "download is damaged; try again" >&2; exit 1; }
 
