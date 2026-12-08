@@ -52,10 +52,10 @@ pub fn show(
                 interaction: cx.new(|cx| TableInteractionState::new(cx)),
                 run: None,
             });
-            let previous = workspace.active_pane().clone();
-            workspace.split_item(SplitDirection::Down, Box::new(view.clone()), window, cx);
-            // keep typing, and newly opened files, where they were
-            window.focus(&previous.focus_handle(cx), cx);
+            // not activated: typing, and newly opened files, stay where they were
+            let active = workspace.active_pane().clone();
+            let below = workspace.split_pane(active, SplitDirection::Down, window, cx);
+            workspace.add_item(below, Box::new(view.clone()), None, false, false, window, cx);
             view
         }
     };
