@@ -79,6 +79,12 @@ fn template(label: String, command: &plan::Command) -> TaskTemplate {
             .map(|(name, value)| (name.to_string(), value.clone()))
             .collect(),
         cwd: Some(command.cwd.to_string_lossy().into_owned()),
+        // the commands are written for PowerShell on Windows, whatever the terminal uses
+        shell: if cfg!(windows) {
+            task::Shell::Program("powershell".into())
+        } else {
+            Default::default()
+        },
         ..Default::default()
     }
 }
@@ -90,7 +96,7 @@ fn start(workspace: &mut Workspace, debug: bool, window: &mut Window, cx: &mut C
     let scratch = paths::temp_dir().join("run");
     let Some(plan) = plan::plan(&target.file, &target.root, &scratch) else {
         return explain(
-            "▶ runs Python, Java, C, C++, Rust, JavaScript, TypeScript, R, Go and shell files. \
+            "▶ runs Python, Java, C, C++, C#, Rust, JavaScript, TypeScript, R, Go and shell files. \
              For anything else use the task list.",
             window,
             cx,
@@ -160,6 +166,20 @@ fn start(workspace: &mut Workspace, debug: bool, window: &mut Window, cx: &mut C
                             ..Default::default()
                         },
                         locator_name: Some("rust-cargo-locator".into()),
+                    }),
+                ),
+                plan::Debug::DotNet { dir } => (
+                    "netcoredbg",
+                    json!({}),
+                    Some(BuildTaskDefinition::Template {
+                        task_template: TaskTemplate {
+                            label: "dotnet run".into(),
+                            command: "dotnet".into(),
+                            args: vec!["run".into()],
+                            cwd: Some(dir.to_string_lossy().into_owned()),
+                            ..Default::default()
+                        },
+                        locator_name: Some("dotnet".into()),
                     }),
                 ),
                 plan::Debug::Java => ("Java", json!({ "request": "launch", "cwd": cwd }), None),

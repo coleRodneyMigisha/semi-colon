@@ -59,6 +59,18 @@ pub fn document_for(file: &Path, project: &Path) -> PathBuf {
     file.to_path_buf()
 }
 
+/// A program run behind the editor: on Windows, without a console window flashing up.
+fn quiet(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt as _;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    command
+}
+
 /// Which `latexmk` engine option the document needs. A `latexmkrc` beside it decides for itself;
 /// otherwise a `% !TEX program =` line wins, then the packages used by the document and by the
 /// files it inputs.
@@ -143,7 +155,7 @@ pub struct Built {
 }
 
 fn installed(program: &str) -> bool {
-    Command::new(program).arg("--version").output().is_ok()
+    quiet(program).arg("--version").output().is_ok()
 }
 
 /// Builds `document` into `out`. Runs the user's own LaTeX, so shell escape stays off.
@@ -153,14 +165,14 @@ pub fn build(document: &Path, out: &Path) -> Result<Built> {
     let name = document.file_name().context("the document has no name")?;
     let stem = document.file_stem().unwrap_or_default();
     let mut command = if installed("latexmk") {
-        let mut command = Command::new("latexmk");
+        let mut command = quiet("latexmk");
         command
             .args(engine(document))
             .args(["-interaction=nonstopmode", "-file-line-error", "-f"])
             .arg(format!("-outdir={}", out.display()));
         command
     } else if installed("tectonic") {
-        let mut command = Command::new("tectonic");
+        let mut command = quiet("tectonic");
         command.args(["--keep-logs", "--outdir"]).arg(out);
         command
     } else {
@@ -198,7 +210,7 @@ pub fn build(document: &Path, out: &Path) -> Result<Built> {
     for old in page_files(out) {
         std::fs::remove_file(old).ok();
     }
-    let status = Command::new("pdftoppm")
+    let status = quiet("pdftoppm")
         .args(["-png", "-r", DPI, "-l", &MAX_PAGES.to_string()])
         .arg(&pdf)
         .arg(&prefix)
@@ -212,7 +224,7 @@ pub fn build(document: &Path, out: &Path) -> Result<Built> {
 }
 
 fn installed_pdftoppm() -> bool {
-    Command::new("pdftoppm").arg("-v").output().is_ok()
+    quiet("pdftoppm").arg("-v").output().is_ok()
 }
 
 fn page_files(out: &Path) -> Vec<PathBuf> {

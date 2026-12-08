@@ -19,40 +19,121 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 
 ## Install
 
-### Linux
+| System | Supported | How |
+|---|---|---|
+| Linux, x86_64, glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 37+ and similar) | yes | [apt](#debian-ubuntu-and-relatives) or [the install script](#any-linux-distribution-without-root) |
+| macOS 12 or newer on Apple Silicon (M1 or later) | preview | [disk image](#macos-preview) |
+| Windows, Intel Macs, ARM Linux | not yet | |
 
-x86_64 Linux with glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 37+ and similar).
+### Debian, Ubuntu and relatives
 
-**Debian and Ubuntu (updates through apt):**
+This way semi-colon updates along with the rest of your system. It needs `sudo`.
+
+1. Open a terminal. If `curl` is missing, install it: `sudo apt install curl`.
+2. Add the key that signs semi-colon's releases:
+
+   ```sh
+   sudo mkdir -p /etc/apt/keyrings
+   sudo curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon.asc -o /etc/apt/keyrings/semi-colon.asc
+   ```
+
+3. Add the package source:
+
+   ```sh
+   echo "deb [signed-by=/etc/apt/keyrings/semi-colon.asc] https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/ ./" | sudo tee /etc/apt/sources.list.d/semi-colon.list
+   ```
+
+4. Install:
+
+   ```sh
+   sudo apt update && sudo apt install semi-colon
+   ```
+
+5. Start it from your application menu, or type `semi-colon`. To open a project:
+   `semi-colon path/to/project`.
+
+**Update:** `sudo apt update && sudo apt upgrade`
+
+**Remove:**
 
 ```sh
-sudo mkdir -p /etc/apt/keyrings
-sudo curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon.asc -o /etc/apt/keyrings/semi-colon.asc
-echo "deb [signed-by=/etc/apt/keyrings/semi-colon.asc] https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/ ./" | sudo tee /etc/apt/sources.list.d/semi-colon.list
-sudo apt update && sudo apt install semi-colon
+sudo apt remove semi-colon
+sudo rm /etc/apt/sources.list.d/semi-colon.list /etc/apt/keyrings/semi-colon.asc
 ```
 
-**Any distribution, no root:**
+### Any Linux distribution, without root
+
+This installs into your home folder (`~/.local`).
+
+1. Open a terminal. You need `curl`.
+2. Install:
+
+   ```sh
+   curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh
+   ```
+
+3. Start it from your application menu, or type `semi-colon`. If the command is not found, add
+   `~/.local/bin` to your `PATH` (for bash: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`,
+   then open a new terminal).
+
+**Update:** run the same command again.
+
+**Remove:**
 
 ```sh
-curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
-Then run `semi-colon` (or `semi-colon my-project/`). Settings live in `~/.config/semi-colon/`,
-separate from any Zed you already have.
+**If the window does not open:** semi-colon draws with Vulkan. Install your graphics driver's
+Vulkan support (`sudo apt install mesa-vulkan-drivers libvulkan1` on Debian and Ubuntu,
+`sudo dnf install mesa-vulkan-drivers vulkan-loader` on Fedora), then run `semi-colon --foreground`
+in a terminal to see any error.
 
 ### macOS (preview)
 
-Apple Silicon (M1 or later), macOS 12 or newer. Download
-[`semi-colon-macos-arm64.dmg`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-macos-arm64.dmg),
-open it and drag semi-colon to Applications. The app is not signed with an Apple developer
-account, so macOS blocks it the first time:
+To check your Mac, open the Apple menu → **About This Mac**: the chip should start with
+"Apple M". Intel Macs are not supported.
 
-1. Open semi-colon once, and close the warning.
-2. Go to **System Settings → Privacy & Security** and press **Open Anyway**.
+1. Download [`semi-colon-macos-arm64.dmg`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-macos-arm64.dmg).
+2. Double-click the downloaded file, then drag **semi-colon** onto **Applications**.
+3. Open semi-colon from Applications. macOS blocks it, because the app is not signed with an
+   Apple developer account. Close the warning with **Done** (not "Move to Bin").
+4. Open **System Settings → Privacy & Security**, scroll down to the message about semi-colon
+   and press **Open Anyway**. Enter your password if asked.
+5. Open semi-colon again and choose **Open**. From now on it opens normally.
 
-If macOS says the app is damaged instead, run `xattr -cr /Applications/semi-colon.app` in
-Terminal. There are no automatic updates on macOS yet; download the new version by hand.
+If macOS says the app is "damaged" instead, open **Terminal**, run this, and open the app again:
+
+```sh
+xattr -cr /Applications/semi-colon.app
+```
+
+**Update:** there are no automatic updates on macOS yet. Download the new `.dmg` and drag it onto
+Applications again, choosing **Replace**; your settings are kept.
+
+**Remove:** drag semi-colon from Applications to the Bin.
+
+The macOS build is new. Please
+[open an issue](https://github.com/coleRodneyMigisha/semi-colon/issues) if something is wrong.
+
+### Tools for running your code
+
+semi-colon uses the compilers and runtimes on your computer. Install only what you use. Your
+settings are kept in `~/.config/semi-colon/` on every system, separate from any Zed you have.
+
+| For | Debian, Ubuntu | Fedora | macOS ([Homebrew](https://brew.sh)) |
+|---|---|---|---|
+| C, C++ | `sudo apt install build-essential cmake` | `sudo dnf install gcc gcc-c++ make cmake` | `xcode-select --install`, `brew install cmake` |
+| C# | `sudo apt install dotnet-sdk-10.0` | `sudo dnf install dotnet-sdk-10.0` | `brew install --cask dotnet-sdk` |
+| Python | `sudo apt install python3 python3-venv` | `sudo dnf install python3` | `brew install python` |
+| JavaScript, TypeScript | `sudo apt install nodejs npm` | `sudo dnf install nodejs` | `brew install node` |
+| Java | `sudo apt install default-jdk` | `sudo dnf install java-latest-openjdk-devel` | `brew install openjdk` |
+| R | `sudo apt install r-base` | `sudo dnf install R` | `brew install --cask r` |
+| LaTeX preview | `sudo apt install latexmk texlive-latex-extra texlive-xetex poppler-utils` | `sudo dnf install latexmk texlive-scheme-medium poppler-utils` | `brew install --cask mactex-no-gui`, `brew install poppler` |
+
+Rust is best installed with [rustup](https://rustup.rs). Where your distribution has no
+`dotnet-sdk-10.0` package (Debian, older Ubuntu), follow
+[Microsoft's instructions](https://learn.microsoft.com/dotnet/core/install/linux).
 
 ## Settings worth knowing
 
@@ -125,13 +206,31 @@ with **Ctrl+F8**. The arrow beside them lists every task in the project.
 |---|---|---|
 | Python | the project's `.venv` Python, else `python3` | yes |
 | JavaScript, TypeScript | `node` (TypeScript needs Node 22.6+, or `tsx` in the project) | yes |
-| C, C++ | compiles that one file with `cc` or `c++`, then runs it | yes |
+| C, C++ | see below | yes (not for Makefile projects) |
+| C# | `dotnet run` in a project; a single file needs .NET 10 | yes, in a project |
 | Rust | `cargo run` in a project, else `rustc` | yes |
 | Java | `java File.java`, or `mvn compile exec:java` beside a `pom.xml` | yes (needs a JDK) |
 | R, shell | `Rscript`, `bash` | no |
 
-The debuggers download themselves the first time. For projects with several C or C++ files, write a
-task or a `.zed/debug.json`.
+The debuggers download themselves the first time. For anything ▶ does not cover, write a task or a
+`.zed/debug.json`.
+
+### C and C++
+
+▶ picks how to build from what is in your project:
+
+1. **`CMakeLists.txt`:** configures and builds with `cmake`, then runs the program (the one named
+   like your file, if there are several).
+2. **`Makefile`:** runs `make`, then `make run` if there is a `run` target, otherwise the program
+   `make` built.
+3. **Neither:** compiles the file with `main` together with the other `.c` (or `.cpp`) files
+   beside it that have no `main`, so a program split over several files works, and a folder of
+   separate exercises does too.
+
+### C#
+
+▶ needs the .NET SDK. In a folder with a `.csproj` it runs the project; a single `.cs` file runs on
+its own with .NET 10 or newer.
 
 ## LaTeX
 
@@ -143,13 +242,8 @@ chapter file previews the whole document: semi-colon finds the main file, or you
 Papers that use `fontspec` or system fonts are built with XeLaTeX (`% !TEX program = lualatex`
 or a `latexmkrc` overrides the choice).
 
-It uses your own LaTeX (`latexmk`, or `tectonic`) and poppler to draw the pages:
-
-```sh
-sudo apt install latexmk texlive-latex-extra texlive-xetex poppler-utils   # Debian, Ubuntu
-sudo dnf install latexmk texlive-scheme-medium poppler-utils      # Fedora
-brew install --cask mactex-no-gui && brew install poppler         # macOS
-```
+It uses your own LaTeX (`latexmk`, or `tectonic`) and poppler to draw the pages; see
+[Tools for running your code](#tools-for-running-your-code).
 
 The preview shows the first 60 pages.
 
@@ -168,6 +262,7 @@ network connection once. Some also need the language itself installed:
 | Language | You also need |
 |---|---|
 | Python, JavaScript, TypeScript, C, C++ | nothing |
+| C# | the .NET SDK |
 | Java | nothing for completion and errors (a JDK is fetched for the server); a JDK to run code |
 | Rust | a current Rust from [rustup](https://rustup.rs), plus `rustup component add rust-src` (distro packages are often too old) |
 | R | R with the `languageserver` and `lintr` packages |

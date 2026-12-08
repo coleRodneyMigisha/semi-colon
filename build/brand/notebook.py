@@ -582,7 +582,7 @@ fn private_env() -> PathBuf {
 }
 
 fn private_kernel() -> KernelSpecification {
-    let python = private_env().join("bin/python");
+    let python = private_env().join(venv_python());
     KernelSpecification::Jupyter(LocalKernelSpecification {
         name: "python3".to_string(),
         path: python.clone(),
@@ -603,9 +603,18 @@ fn private_kernel() -> KernelSpecification {
     })
 }
 
+fn venv_python() -> &'static str {
+    if cfg!(windows) {
+        "Scripts/python.exe"
+    } else {
+        "bin/python"
+    }
+}
+
 fn on_path(program: &str) -> Option<PathBuf> {
+    let program = format!("{program}{}", std::env::consts::EXE_SUFFIX);
     std::env::split_paths(&std::env::var_os("PATH")?)
-        .map(|dir| dir.join(program))
+        .map(|dir| dir.join(&program))
         .find(|candidate| candidate.is_file())
 }
 
@@ -700,7 +709,7 @@ OFFER_METHODS = '''    fn launch_found(
                 if specs().any(usable) || private_env().join("ready").is_file() {
                     return None;
                 }
-                let python = on_path("python3")?;
+                let python = on_path(if cfg!(windows) { "python" } else { "python3" })?;
                 let dir = private_env();
                 let target = dir.to_string_lossy().into_owned();
                 offer(
@@ -708,7 +717,7 @@ OFFER_METHODS = '''    fn launch_found(
                         .to_string(),
                     vec![
                         (python, words(&["-m", "venv", &target])),
-                        (dir.join("bin/python"), words(&["-m", "pip", "install", "ipykernel"])),
+                        (dir.join(venv_python()), words(&["-m", "pip", "install", "ipykernel"])),
                     ],
                     Some(dir.join("ready")),
                     None,

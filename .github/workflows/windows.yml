@@ -1,0 +1,81 @@
+name: windows
+# x86_64 preview. On a version tag the .zip is added to the release that release.yml drafts.
+# Push to the windows-test branch to try the build without releasing anything.
+on:
+  push:
+    tags: ["v*"]
+    branches: [windows-test]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    env:
+      CARGO_TARGET_DIR: C:\t
+    steps:
+      - name: Keep line endings as they are
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run the run-button commands for real, in PowerShell
+        shell: pwsh
+        run: |
+          $crate = "$env:RUNNER_TEMP/plan"
+          $null = New-Item -ItemType Directory -Force "$crate/src"
+          Copy-Item build/brand/run_bar/src/plan.rs "$crate/src/lib.rs"
+          Set-Content "$crate/Cargo.toml" "[package]`nname=`"plan`"`nversion=`"0.1.0`"`nedition=`"2024`"`n[workspace]"
+          cargo test --manifest-path "$crate/Cargo.toml" --target-dir "$env:RUNNER_TEMP/plan-target"
+
+      - name: Build
+        shell: pwsh
+        run: |
+          Get-PSDrive -PSProvider FileSystem | Format-Table Name, Free
+          ./packaging/windows.ps1 "$env:GITHUB_WORKSPACE/dist"
+
+      - name: Launch it and take a screenshot
+        shell: pwsh
+        run: |
+          $null = New-Item -ItemType Directory -Force shot, proj
+          Set-Content proj/app.py "def total(values):`n    return sum(values)`n"
+          Expand-Archive dist/semi-colon-windows-x86_64.zip "$env:RUNNER_TEMP/unzipped"
+          $env:ZED_ALLOW_EMULATED_GPU = "1"
+          $editor = Start-Process "$env:RUNNER_TEMP/unzipped/semi-colon/semi-colon.exe" -ArgumentList "`"$PWD/proj`"", "`"$PWD/proj/app.py`"" -PassThru
+          Start-Sleep 60
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD/shot/windows.png")
+          Copy-Item "$env:LOCALAPPDATA/semi-colon/logs/*.log" shot/ -ErrorAction SilentlyContinue
+          if ($editor.HasExited) { throw "semi-colon closed on its own with code $($editor.ExitCode)" }
+          Stop-Process -Id $editor.Id -Force
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-preview
+          path: |
+            shot/
+            dist/*.zip*
+
+      - name: Add to the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 180); do
+            gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break
+            sleep 60
+          done
+          gh release upload "$GITHUB_REF_NAME" --clobber dist/semi-colon-windows-x86_64.zip dist/semi-colon-windows-x86_64.zip.sha256

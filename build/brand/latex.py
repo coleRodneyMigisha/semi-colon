@@ -29,7 +29,7 @@ def apply(edit, read, write):
     # editing help (highlighting, completion, errors) comes from the LaTeX extension and texlab
     edit("assets/settings/default.json",
          '"auto_install_extensions": {\n    "postgres-language-server": true,\n',
-         '"auto_install_extensions": {\n    "latex": true,\n    "postgres-language-server": true,\n')
+         '"auto_install_extensions": {\n    "latex": true,\n    "csharp": true,\n    "postgres-language-server": true,\n')
 
     # the ▶ button on a .tex file shows the PDF
     edit("crates/run_bar/Cargo.toml", "language.workspace = true\n",
