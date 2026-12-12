@@ -159,6 +159,7 @@ def apply(edit, read, write):
          "static ICON_SCALE: AtomicU32 = AtomicU32::new(0x3f800000); // 1.0\n\n"
          "/// How much bigger than Zed's own sizes icons are drawn (semi-colon's icon size setting).\n"
          "pub fn icon_scale() -> f32 {\n    f32::from_bits(ICON_SCALE.load(Ordering::Relaxed))\n}\n\n"
+         "/// Sets the icon scale; called whenever the theme settings load.\n"
          "pub fn set_icon_scale(scale: f32) {\n    ICON_SCALE.store(scale.to_bits(), Ordering::Relaxed);\n}\n")
     edit("crates/ui/src/components/icon.rs",
          "            IconSize::Indicator => rems_from_px(10_f32),\n            IconSize::XSmall => rems_from_px(12_f32),\n"
