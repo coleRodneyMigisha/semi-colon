@@ -169,34 +169,35 @@ write(theme_file, text)
 # ---------- theme ----------
 one = json.loads(read("assets/themes/one/one.json"))
 style = next(t for t in one["themes"] if t["name"] == "One Dark")["style"]
-BG, BAR, LINE, TEXT, MUTE, ACCENT = "#191a1cff", "#26282cff", "#26282cff", "#dfe1e5ff", "#7a7e85ff", "#2fd3e0ff"
+# the clay theme: warm graphite, coral accent, the colours of the clay logo and icons
+BG, PANEL, BAR, LINE, TEXT, MUTE, ACCENT = "#1b1c1eff", "#212225ff", "#25262aff", "#141517ff", "#e6e3dcff", "#9a9ea6ff", "#ff6b57ff"
 style.update({
-    "background": BAR, "editor.background": BG, "editor.gutter.background": BG, "panel.background": BG,
-    "surface.background": BG, "elevated_surface.background": "#202124ff", "tab_bar.background": BG,
-    "tab.active_background": "#26282cff", "tab.inactive_background": BG, "toolbar.background": BG,
+    "background": BAR, "editor.background": BG, "editor.gutter.background": BG, "panel.background": PANEL,
+    "surface.background": PANEL, "elevated_surface.background": "#2c2d31ff", "tab_bar.background": PANEL,
+    "tab.active_background": BG, "tab.inactive_background": PANEL, "toolbar.background": BG,
     "title_bar.background": BAR, "title_bar.inactive_background": BAR, "status_bar.background": BAR,
-    "terminal.background": BG, "border": LINE, "border.variant": LINE, "border.focused": ACCENT,
+    "terminal.background": "#17181aff", "border": LINE, "border.variant": LINE, "border.focused": ACCENT,
     "border.selected": ACCENT, "pane.focused_border": "#00000000", "panel.focused_border": ACCENT,
-    "text": TEXT, "text.muted": "#b0b1b3ff", "text.placeholder": MUTE, "text.accent": ACCENT,
-    "icon": "#b0b1b3ff", "icon.muted": MUTE, "icon.accent": ACCENT, "link_text.hover": ACCENT,
-    "element.hover": "#2b2d31ff", "element.selected": "#34363bff", "ghost_element.hover": "#2b2d31ff",
-    "ghost_element.selected": "#2b2d31ff", "editor.active_line.background": "#1f2024ff",
-    "editor.line_number": "#4b5059ff", "editor.active_line_number": TEXT,
+    "text": TEXT, "text.muted": "#b4b6bbff", "text.placeholder": MUTE, "text.accent": ACCENT,
+    "icon": "#b4b6bbff", "icon.muted": MUTE, "icon.accent": ACCENT, "link_text.hover": ACCENT,
+    "element.background": "#2c2d31ff", "element.hover": "#303136ff", "element.selected": "#3a3b40ff",
+    "ghost_element.hover": "#2c2d31ff", "ghost_element.selected": "#2c2d31ff",
+    "editor.active_line.background": "#202125ff", "editor.line_number": "#5a5e66ff", "editor.active_line_number": TEXT,
 })
-# terminal: the neon palette, tuned to stay readable on the dark background
-ANSI = {"black": ("#3a3d42", "#6b7078"), "red": ("#ff5c7a", "#ff8aa0"), "green": ("#4fd18b", "#7ee8ae"),
-        "yellow": ("#ffd84d", "#ffe78a"), "blue": ("#5b9dff", "#8cbcff"), "magenta": ("#c77dff", "#dba8ff"),
-        "cyan": ("#2fd3e0", "#79e8f0"), "white": ("#dfe1e5", "#ffffff")}
+# terminal: the clay palette, the same colours as the file icons
+ANSI = {"black": ("#4a4d54", "#6b6f78"), "red": ("#ec6a5a", "#ff8a7a"), "green": ("#7fbf8a", "#9fd6a8"),
+        "yellow": ("#e0b04a", "#f0c870"), "blue": ("#6fb0e0", "#92c4ec"), "magenta": ("#b394e0", "#c9b0ee"),
+        "cyan": ("#5fb8b0", "#85d0c8"), "white": ("#e6e3dc", "#ffffff")}
 for name, (normal, bright) in ANSI.items():
     style[f"terminal.ansi.{name}"] = normal + "ff"
     style[f"terminal.ansi.bright_{name}"] = bright + "ff"
     style[f"terminal.ansi.dim_{name}"] = normal + "99"
 style["terminal.foreground"] = TEXT
 style["terminal.bright_foreground"] = "#ffffffff"
-style["players"][0] = {"cursor": ACCENT, "background": ACCENT, "selection": "#2fd3e033"}
-for name, colour in {"keyword": "#cf8e6d", "function": "#56a8f5", "string": "#6aab73", "comment": "#7a7e85",
-                     "number": "#2aacb8", "constant": "#c77dbb", "property": "#c77dbb", "type": "#86985d",
-                     "variable": "#bcbec4"}.items():
+style["players"][0] = {"cursor": ACCENT, "background": ACCENT, "selection": "#ff6b5733"}
+for name, colour in {"keyword": "#e8845f", "function": "#6fb0e0", "string": "#7fbf8a", "comment": "#7d8189",
+                     "number": "#e0b04a", "constant": "#b394e0", "property": "#b394e0", "type": "#5fb8b0",
+                     "variable": "#e6e3dc"}.items():
     style["syntax"][name] = {**style["syntax"].get(name, {}), "color": colour + "ff"}
 put(SRC / "assets/themes/semi-colon/semi-colon.json", json.dumps(
     {"$schema": one["$schema"], "name": "semi-colon", "author": "semi-colon",
@@ -260,7 +261,7 @@ for f in (HERE / "fonts").iterdir():
 defaults = "assets/settings/default.json"
 edit(defaults, '"theme": {\n    "mode": "system",\n    "light": "One Light",\n    "dark": "One Dark",\n  },',
      '"theme": {\n    "mode": "dark",\n    "light": "One Light",\n    "dark": "semi-colon Dark",\n  },\n'
-     '  // Accent colour as hex. Drives the cursor, selection and highlights.\n  "accent_color": "#2fd3e0",')
+     '  // Accent colour as hex. Drives the cursor, selection and highlights.\n  "accent_color": "#ff6b57",')
 edit(defaults, '"base_keymap": "Zed",', '"base_keymap": "JetBrains",')
 edit(defaults, '"buffer_font_family": ".ZedMono",', '"buffer_font_family": "JetBrains Mono",')
 edit(defaults, '"buffer_font_size": 15,', '"buffer_font_size": 13,')
@@ -332,6 +333,14 @@ latex.apply(edit, read, write)
 import network
 
 network.apply(edit, read, write)
+
+import v07
+
+v07.apply(edit, read, write)
+
+import tour
+
+tour.apply(edit, read, write)
 
 for path, content in BUFFER.items():
     if not path.endswith("one/one.json"):

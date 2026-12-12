@@ -1,0 +1,17 @@
+[package]
+name = "app_tour"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license = "GPL-3.0-or-later"
+
+[lib]
+path = "src/app_tour.rs"
+doctest = false
+
+[dependencies]
+db.workspace = true
+gpui.workspace = true
+ui.workspace = true
+util.workspace = true
+workspace.workspace = true

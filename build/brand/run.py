@@ -30,11 +30,12 @@ def apply(edit, read, write):
               '                        }),\n'
               '                )\n')
 
-    def action(id, icon, color, tip, dispatched):
+    def action(id, icon, color, tip, dispatched, style="ui::ButtonStyle::Subtle"):
         return ('                .child(\n'
                 f'                    ui::IconButton::new("{id}", ui::IconName::{icon})\n'
                 '                        .icon_size(ui::IconSize::Small)\n'
                 f'                        .icon_color(ui::Color::{color})\n'
+                f'                        .style({style})\n'
                 f'                        .tooltip(ui::Tooltip::text("{tip}"))\n'
                 '                        .on_click(|_, window, cx| {\n'
                 f'                            window.dispatch_action(Box::new({dispatched}), cx)\n'
@@ -42,8 +43,10 @@ def apply(edit, read, write):
                 '                )\n')
 
     edit("crates/title_bar/src/title_bar.rs", button,
-         action("semi-colon-run", "PlayFilled", "Success", "Run this file", "run_bar::RunFile")
-         + action("semi-colon-debug", "Debug", "Accent", "Debug this file", "run_bar::DebugFile")
+         action("semi-colon-run", "PlayFilled", "Success", "Run this file", "run_bar::RunFile",
+                "ui::ButtonStyle::Tinted(ui::TintColor::Success)")
+         + action("semi-colon-debug", "Debug", "Accent", "Debug this file", "run_bar::DebugFile",
+                "ui::ButtonStyle::Tinted(ui::TintColor::Error)")
          + action("semi-colon-tasks", "ChevronDown", "Muted", "All tasks…", "zed_actions::Spawn::modal()"))
 
     for system in ("linux", "macos"):

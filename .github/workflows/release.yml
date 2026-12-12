@@ -41,11 +41,16 @@ jobs:
               'apt-get update -qq && apt-get install -y -qq /dist/*.deb >/dev/null && ZED_ALLOW_ROOT=true semi-colon --version'
           done
 
-      - name: Portable install on Fedora
+      - name: Portable install on a clean Fedora and a clean Arch (no sound library, nothing extra)
         run: |
           docker run --rm -v "$PWD/dist:/dist:ro" fedora:latest sh -c \
-            'dnf install -y -q glib2 alsa-lib vulkan-loader >/dev/null &&
-             SEMI_COLON_URL=file:///dist sh /dist/install.sh && ZED_ALLOW_ROOT=true ~/.local/bin/semi-colon --version'
+            'dnf install -y -q glib2 vulkan-loader >/dev/null &&
+             SEMI_COLON_URL=file:///dist sh /dist/install.sh && ZED_ALLOW_ROOT=true ~/.local/bin/semi-colon --version &&
+             ldd ~/.local/lib/semi-colon.app/libexec/semi-colon-editor | grep -c "not found" | grep -qx 0'
+          docker run --rm -v "$PWD/dist:/dist:ro" archlinux:latest sh -c \
+            'pacman -Sy --noconfirm --needed glib2 curl vulkan-icd-loader >/dev/null &&
+             SEMI_COLON_URL=file:///dist sh /dist/install.sh && ZED_ALLOW_ROOT=true ~/.local/bin/semi-colon --version &&
+             ldd ~/.local/lib/semi-colon.app/libexec/semi-colon-editor | grep -c "not found" | grep -qx 0'
 
       - name: Draft the release
         env:

@@ -34,11 +34,31 @@ mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$share/applications"
 rm -rf "$app"
 tar xzf "$tmp/$name" -C "$HOME/.local/lib"
 ln -sf "$app/bin/semi-colon" "$bin"
+
+# sound library: not installed on every desktop (a clean Fedora or Arch lacks it); use our copy only if the system has none
+if ldd "$app/libexec/semi-colon-editor" 2>/dev/null | grep -q 'libasound.so.2 => not found'; then
+  cp "$app/lib-fallback/libasound.so.2" "$app/lib/" 2>/dev/null || true
+fi
+rm -rf "$app/lib-fallback"
 sed -e '/^#/d' \
     -e "s|^TryExec=.*|TryExec=$bin|" \
     -e "s|^Exec=semi-colon|Exec=$bin|" \
     -e "s|^Icon=.*|Icon=$app/share/icons/hicolor/512x512/apps/semi-colon.png|" \
     "$app/share/applications/$id.desktop" > "$desktop"
+
+# anything still missing: say exactly what to install on this distribution
+distro=$(. /etc/os-release 2>/dev/null; echo "${ID:-} ${ID_LIKE:-}")
+case " $distro " in
+  *" fedora "*|*" rhel "*|*" centos "*) vk="sudo dnf install vulkan-loader mesa-vulkan-drivers" ;;
+  *" arch "*|*" cachyos "*|*" manjaro "*|*" endeavouros "*) vk="sudo pacman -S vulkan-icd-loader   (and your GPU driver: vulkan-radeon, vulkan-intel or nvidia-utils)" ;;
+  *" suse "*|*" opensuse "*) vk="sudo zypper install libvulkan1 Mesa-vulkan-device-select" ;;
+  *) vk="install your distribution's Vulkan loader and your GPU's Vulkan driver" ;;
+esac
+missing=$(ldd "$app/libexec/semi-colon-editor" 2>/dev/null | awk '/not found/{print $1}' | tr '\n' ' ')
+[ -n "$missing" ] && echo "Missing system libraries: $missing" >&2
+if ! ls /usr/share/vulkan/icd.d/*.json /etc/vulkan/icd.d/*.json >/dev/null 2>&1; then
+  echo "No Vulkan graphics driver found, and semi-colon needs one to draw its window. On this system: $vk" >&2
+fi
 
 echo "semi-colon installed. Start it with: semi-colon"
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "Add ~/.local/bin to your PATH first." ;; esac
