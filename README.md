@@ -6,7 +6,7 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 
 ## What it changes
 
-- **Look:** its own dark theme, neon file icons, JetBrains Mono, and a neon terminal palette.
+- **Look:** its own dark "clay" theme (warm graphite with a coral accent), faceted two-tone file icons, JetBrains Mono, and a matching terminal palette.
 - **Layout:** one slim icon strip on the left, a quiet terminal header, run and debug buttons in the top bar.
 - **Motion:** short animations when you focus a pane, open or save a file, or run a task. Nothing
   moves while you are idle, and `"reduce_motion"` turns them off.
@@ -21,7 +21,7 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 
 | System | Supported | How |
 |---|---|---|
-| Linux, x86_64, glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 37+ and similar) | yes | [apt](#debian-ubuntu-and-relatives) or [the install script](#any-linux-distribution-without-root) |
+| Linux, x86_64, glibc 2.35 or newer (Ubuntu 22.04+, Debian 12+, Fedora 37+, Arch, CachyOS, Manjaro, openSUSE and similar) | yes | Debian and Ubuntu: [apt](#debian-ubuntu-and-relatives). Everything else: [the install script](#any-linux-distribution-without-root) |
 | macOS 12 or newer on Apple Silicon (M1 or later) | preview | [disk image](#macos-preview) |
 | Windows 10 (1809 or newer) and Windows 11, x86_64 | preview | [installer](#windows-preview) |
 | Intel Macs, ARM Linux, ARM Windows | not yet | |
@@ -77,7 +77,7 @@ This installs into your home folder (`~/.local`).
    `~/.local/bin` to your `PATH` (for bash: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`,
    then open a new terminal).
 
-**Update:** run the same command again.
+**Update:** click the **Update** button in the bottom bar when it lights up, or run the same command again.
 
 **Remove:**
 
@@ -85,10 +85,23 @@ This installs into your home folder (`~/.local`).
 curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh -s -- --uninstall
 ```
 
-**If the window does not open:** semi-colon draws with Vulkan. Install your graphics driver's
-Vulkan support (`sudo apt install mesa-vulkan-drivers libvulkan1` on Debian and Ubuntu,
-`sudo dnf install mesa-vulkan-drivers vulkan-loader` on Fedora), then run `semi-colon --foreground`
-in a terminal to see any error.
+**Fedora, Arch, CachyOS and other non-Debian systems:** the script is the way to install. You do
+not need a package for sound or the C++ runtime; semi-colon brings what it needs, and the script
+tells you if anything is still missing.
+
+**If the window does not open:** semi-colon draws with Vulkan, so it needs your graphics card's
+Vulkan driver. The install script prints the exact command for your system if the driver is
+missing. For reference:
+
+| System | Command |
+|---|---|
+| Debian, Ubuntu | `sudo apt install mesa-vulkan-drivers libvulkan1` |
+| Fedora | `sudo dnf install mesa-vulkan-drivers vulkan-loader` |
+| Arch, CachyOS, Manjaro | `sudo pacman -S vulkan-icd-loader` plus your card's driver: `vulkan-radeon` (AMD), `vulkan-intel` (Intel) or `nvidia-utils` (NVIDIA) |
+| openSUSE | `sudo zypper install libvulkan1 Mesa-vulkan-device-select` |
+
+Then run `semi-colon --foreground` in a terminal to see any error, and
+[open an issue](https://github.com/coleRodneyMigisha/semi-colon/issues) with what it prints.
 
 ### macOS (preview)
 
@@ -109,8 +122,9 @@ If macOS says the app is "damaged" instead, open **Terminal**, run this, and ope
 xattr -cr /Applications/semi-colon.app
 ```
 
-**Update:** there are no automatic updates on macOS yet. Download the new `.dmg` and drag it onto
-Applications again, choosing **Replace**; your settings are kept.
+**Update:** the **Update** button in the bottom bar lights up when a new version is out and opens
+the download page. Download the new `.dmg` and drag it onto Applications again, choosing
+**Replace**; your settings are kept.
 
 **Remove:** drag semi-colon from Applications to the Bin.
 
@@ -124,15 +138,18 @@ The macOS build is new. Please
    a paid certificate: click **More info**, then **Run anyway**.
 3. Accept the licence and choose the extras: a desktop shortcut, and **Open with semi-colon** in
    the right-click menu. It installs for your account only and needs no administrator rights.
-4. Start semi-colon from the Start menu. To open folders from a terminal with `semi-colon .`, add
+4. For the terminal to open **bash**, install Git for Windows (`winget install -e --id Git.Git`);
+   without it the terminal opens PowerShell. PowerShell is always one click away: open the **New**
+   menu in the terminal panel and choose **New PowerShell**.
+5. Start semi-colon from the Start menu. To open folders from a terminal with `semi-colon .`, add
    `%LOCALAPPDATA%\Programs\semi-colon\bin` to your `PATH`.
 
 **Without installing:** download
 [`semi-colon-windows-x86_64.zip`](https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-windows-x86_64.zip), unzip it and run
 `semi-colon\semi-colon.exe`.
 
-**Update:** there are no automatic updates on Windows yet. Close semi-colon, download the new
-installer and run it; your settings are kept.
+**Update:** click the **Update** button in the bottom bar when it lights up. semi-colon downloads
+the new installer, checks it, and restarts itself; your settings are kept.
 
 **Remove:** **Settings → Apps → Installed apps → semi-colon → Uninstall**. Your settings stay in
 `%APPDATA%\semi-colon`.
@@ -150,6 +167,7 @@ Zed you have.
 |---|---|---|---|
 | C, C++ | `sudo apt install build-essential cmake` | `sudo dnf install gcc gcc-c++ make cmake` | `xcode-select --install`, `brew install cmake` |
 | C# | `sudo apt install dotnet-sdk-10.0` | `sudo dnf install dotnet-sdk-10.0` | `brew install --cask dotnet-sdk` |
+| Go | `sudo apt install golang-go` | `sudo dnf install golang` | `brew install go` |
 | Python | `sudo apt install python3 python3-venv` | `sudo dnf install python3` | `brew install python` |
 | JavaScript, TypeScript | `sudo apt install nodejs npm` | `sudo dnf install nodejs` | `brew install node` |
 | Java | `sudo apt install default-jdk` | `sudo dnf install java-latest-openjdk-devel` | `brew install openjdk` |
@@ -163,6 +181,7 @@ On **Windows**, run these in PowerShell, then restart semi-colon so it sees the 
 | C, C++ (with make) | `winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT` |
 | CMake projects | `winget install -e --id Kitware.CMake` |
 | C# | `winget install -e --id Microsoft.DotNet.SDK.10` |
+| Go | `winget install -e --id GoLang.Go` |
 | Python | `winget install -e --id Python.Python.3.13` |
 | JavaScript, TypeScript | `winget install -e --id OpenJS.NodeJS.LTS` |
 | Java | `winget install -e --id Microsoft.OpenJDK.21` |
@@ -175,13 +194,20 @@ Rust is best installed with [rustup](https://rustup.rs). Where your distribution
 
 ## Settings worth knowing
 
+Open Settings with `Ctrl+Alt+S`; **Accent Colour** and **Icon Size** are at the top of
+**Appearance**. In the settings file they look like this:
+
 ```json
 {
-  "accent_color": "#2fd3e0",
+  "accent_color": "#ff6b57",
+  "icon_size": 18,
   "tab_bar": { "position": "top" },
   "reduce_motion": "off"
 }
 ```
+
+`icon_size` is in pixels (12 to 28). The first time you start semi-colon a short tour points out
+the main parts; open it again from the command palette (`Ctrl+Shift+P`, then "app tour: show").
 
 `position` is `"top"` or `"bottom"`; right-clicking a file tab moves the bar too.
 
