@@ -128,8 +128,7 @@ impl UpdateButton {
                                     cx.set_restart_path(path);
                                 }
                                 cx.restart();
-                            })
-                            .ok();
+                            });
                         }
                     })
                     .detach();
