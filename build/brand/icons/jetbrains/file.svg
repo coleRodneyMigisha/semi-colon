@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><polygon points="5.00,2.50 15.00,2.00 20.00,7.50 19.50,21.50 5.50,22.00" fill="#7c8495" stroke="#7c8495" stroke-width="1" stroke-linejoin="round"/><polygon points="15.00,2.00 20.00,7.50 15.50,8.00" fill="#b4bac4" stroke="#b4bac4" stroke-width="1" stroke-linejoin="round"/><path d="M8.5 14.5H16 M8.5 17.5H14" fill="none" stroke="#fbf4e6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<!-- Copyright 2000-2022 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license. -->
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="2" y="12" width="8" height="1" rx="0.5" fill="#CED0D6"/>
+<rect x="2" y="6" width="8" height="1" rx="0.5" fill="#CED0D6"/>
+<rect x="2" y="9" width="12" height="1" rx="0.5" fill="#CED0D6"/>
+<rect x="2" y="3" width="12" height="1" rx="0.5" fill="#CED0D6"/>
+</svg>

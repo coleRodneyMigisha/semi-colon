@@ -123,6 +123,8 @@ put(SRC / "assets/images/zed_logo.svg", (HERE / "mark.svg").read_bytes())  # in-
 
 # ---------- file icons ----------
 icons = SRC / "assets/images/semi_colon"
+for licence in (HERE / "icons/jetbrains").glob("*.txt"):
+    put(icons / "jetbrains" / licence.name, licence.read_bytes())
 for svg in (HERE / "icons").rglob("*.svg"):
     # one folder per icon style (clay, neo, jetbrains); rasterised at its own size, so give it room to stay sharp on a 2x screen
     put(icons / svg.relative_to(HERE / "icons"), svg.read_text().replace('width="16" height="16"', 'width="64" height="64"').encode())

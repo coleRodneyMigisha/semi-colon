@@ -165,43 +165,13 @@ def plain_file():
                 + fan([(5, 12), (15.5, 8), (20, 7.5), (19.5, 21.5), (5.5, 22)], "#8a93a6") + glyph("M8.5 14.5H16 M8.5 17.5H14"))
 
 
-def flat_part(points, hue):
-    hue = mix(hue, "#000000", 0.1)
-    pts = " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
-    return f'<polygon points="{pts}" fill="{hue}" stroke="{hue}" stroke-width="1" stroke-linejoin="round"/>'
-
-
-def flat_glyph(path):
-    return f'<path d="{path}" fill="none" stroke="{CREAM}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
-
-
-def render_flat(name):
-    """The JetBrains look: flat colour, no seams, softly rounded corners."""
-    label, files, parts, glyph_path, extra = ICONS[name]
-    body = "".join(flat_part(pts, hue) for pts, hue, centre in parts)
-    return wrap(body + (flat_glyph(glyph_path) if glyph_path else "") + extra.replace("stroke-width=\"1.8\"", "stroke-width=\"1.6\""))
-
-
-def flat_folder():
-    return wrap(flat_part([(2, 6), (9, 5), (11, 7.5), (22, 8), (22, 19.5), (2.5, 20)], "#e0b04a")
-                + flat_part([(2, 10), (22, 9.5), (22, 19.5), (2.5, 20)], "#f0c870"))
-
-
-def flat_file():
-    return wrap(flat_part([(5, 2.5), (15, 2), (20, 7.5), (19.5, 21.5), (5.5, 22)], "#8a93a6")
-                + flat_part([(15, 2), (20, 7.5), (15.5, 8)], "#c8cfda") + flat_glyph("M8.5 14.5H16 M8.5 17.5H14"))
-
-
 def build():
-    for style in ("clay", "jetbrains"):
-        (OUT / style).mkdir(parents=True, exist_ok=True)
+    """Writes the Clay set. The Neo set is the original neon drawings; the JetBrains set is made by make_jb_icons.py."""
+    (OUT / "clay").mkdir(parents=True, exist_ok=True)
     for name in ICONS:
         (OUT / "clay" / f"{name}.svg").write_text(render(name))
-        (OUT / "jetbrains" / f"{name}.svg").write_text(render_flat(name))
     (OUT / "clay" / "folder.svg").write_text(folder())
     (OUT / "clay" / "file.svg").write_text(plain_file())
-    (OUT / "jetbrains" / "folder.svg").write_text(flat_folder())
-    (OUT / "jetbrains" / "file.svg").write_text(flat_file())
 
 
 def sheet(path=None):
