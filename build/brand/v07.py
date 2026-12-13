@@ -172,12 +172,12 @@ def apply(edit, read, write):
          "    pub accent_color: Option<String>,\n}",
          "    pub accent_color: Option<String>,\n\n"
          "    /// Size of the icons in the file tree, tabs and buttons, in pixels (12 to 28). 18 by default.\n"
-         "    pub icon_size: Option<f32>,\n}")
+         "    pub icon_size: Option<u32>,\n}")
     edit("crates/settings/src/vscode_import.rs", "            accent_color: None,\n", "            accent_color: None,\n            icon_size: None,\n")
     edit("crates/theme_settings/src/settings.rs",
          "        let icon_theme_selection: IconThemeSelection = content.icon_theme.clone().unwrap().into();\n",
          "        let icon_theme_selection: IconThemeSelection = content.icon_theme.clone().unwrap().into();\n"
-         "        theme::set_icon_scale(content.icon_size.unwrap_or(18.0).clamp(12.0, 28.0) / 14.0);\n")
+         "        theme::set_icon_scale(content.icon_size.unwrap_or(18).clamp(12, 28) as f32 / 14.0);\n")
 
     # ---- Settings > Appearance: accent colour and icon size, first on the page ----
     page = "crates/settings_ui/src/page_data.rs"

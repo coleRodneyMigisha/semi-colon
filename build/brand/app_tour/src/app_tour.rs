@@ -8,7 +8,7 @@ use gpui::{
     App, AppContext as _, Context, DismissEvent, EventEmitter, FocusHandle, Focusable, Render, Window,
     actions,
 };
-use ui::{Button, ButtonStyle, Color, Label, LabelSize, StyledExt as _, prelude::*};
+use ui::{Button, ButtonStyle, Color, Label, LabelSize, StyledExt as _, TintColor, prelude::*};
 use util::ResultExt as _;
 use workspace::{ModalView, Workspace};
 
@@ -127,19 +127,19 @@ impl Render for Tour {
                             .gap_2()
                             .child(
                                 Button::new("tour-skip", "Skip")
-                                    .style(ButtonStyle::Subtle)
+                                    .style(ButtonStyle::Outlined)
                                     .on_click(cx.listener(|_, _, _, cx| cx.emit(DismissEvent))),
                             )
                             .when(self.step > 0, |row| {
                                 row.child(
                                     Button::new("tour-back", "Back")
-                                        .style(ButtonStyle::Subtle)
+                                        .style(ButtonStyle::Outlined)
                                         .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
                                 )
                             })
                             .child(
                                 Button::new("tour-next", if last { "Done" } else { "Next" })
-                                    .style(ButtonStyle::Filled)
+                                    .style(ButtonStyle::Tinted(TintColor::Accent))
                                     .on_click(cx.listener(|this, _, _, cx| this.next(cx))),
                             ),
                     ),

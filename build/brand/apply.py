@@ -261,7 +261,8 @@ for f in (HERE / "fonts").iterdir():
 defaults = "assets/settings/default.json"
 edit(defaults, '"theme": {\n    "mode": "system",\n    "light": "One Light",\n    "dark": "One Dark",\n  },',
      '"theme": {\n    "mode": "dark",\n    "light": "One Light",\n    "dark": "semi-colon Dark",\n  },\n'
-     '  // Accent colour as hex. Drives the cursor, selection and highlights.\n  "accent_color": "#ff6b57",')
+     '  // Accent colour as hex. Drives the cursor, selection and highlights.\n  "accent_color": "#ff6b57",\n'
+     '  // Size of icons in the file tree, tabs and buttons, in pixels (12 to 28).\n  "icon_size": 18,')
 edit(defaults, '"base_keymap": "Zed",', '"base_keymap": "JetBrains",')
 edit(defaults, '"buffer_font_family": ".ZedMono",', '"buffer_font_family": "JetBrains Mono",')
 edit(defaults, '"buffer_font_size": 15,', '"buffer_font_size": 13,')
