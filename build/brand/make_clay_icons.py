@@ -9,7 +9,8 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "icons"
-CREAM, SEAM = "#fbf4e6", "#fff7e8"
+CREAM, SEAM = "#fbf4e6", "#000000"
+DEEPEN = 0.04  # how much black goes into every hue: deep, saturated clay instead of pastel
 SHADES = [0.14, -0.04, 0.22, -0.09]
 
 
@@ -19,20 +20,35 @@ def mix(a, b, t):
     return "#" + "".join(f"{round(p + (q - p) * t):02x}" for p, q in zip(x, y))
 
 
-def fan(points, hue, centre=None):
-    if len(points) == 4 and centre is None:  # a quad is two facets split on a diagonal, not an X
-        a, b, c, d = points
-        return fan([a, b, c], hue, centre=((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3)) + \
-            fan([a, c, d], mix(hue, "#000000", .1), centre=((a[0] + c[0] + d[0]) / 3, (a[1] + c[1] + d[1]) / 3))
-    cx, cy = centre or (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
+def clip(points, nx, ny, d):
+    """The part of a polygon on the side of the line nx*x + ny*y = d where nx*x + ny*y >= d."""
     out = []
     for i, a in enumerate(points):
         b = points[(i + 1) % len(points)]
-        s = SHADES[i % 4]
-        colour = mix(hue, "#ffffff", s) if s > 0 else mix(hue, "#000000", -s)
-        out.append(f'<polygon points="{a[0]:.2f},{a[1]:.2f} {b[0]:.2f},{b[1]:.2f} {cx:.2f},{cy:.2f}" fill="{colour}" '
-                   f'stroke="{SEAM}" stroke-opacity=".4" stroke-width=".5" stroke-linejoin="miter"/>')
-    return "".join(out)
+        fa, fb = nx * a[0] + ny * a[1] - d, nx * b[0] + ny * b[1] - d
+        if fa >= 0:
+            out.append(a)
+        if fa * fb < 0:
+            t = fa / (fa - fb)
+            out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def fan(points, hue, centre=None):
+    """One clay part: the JetBrains-clean silhouette in two tones, light from the top left.
+    (Kept under its old name; `centre` is no longer used.)"""
+    hue = mix(hue, "#000000", DEEPEN)
+    light, dark = mix(hue, "#ffffff", 0.10), mix(hue, "#000000", 0.20)
+    cx = sum(p[0] for p in points) / len(points)
+    cy = sum(p[1] for p in points) / len(points)
+    def poly(pts, colour):
+        text = " ".join(f"{x:.2f},{y:.2f}" for x, y in pts)
+        return f'<polygon points="{text}" fill="{colour}" stroke="{colour}" stroke-width="1" stroke-linejoin="round"/>'
+    out = poly(points, light)
+    shaded = clip(points, 0.55, 0.83, 0.55 * cx + 0.83 * cy)
+    if len(shaded) >= 3 and len(points) > 3:
+        out += poly(shaded, dark)
+    return out
 
 
 def rect(x, y, w, h):
@@ -149,33 +165,65 @@ def plain_file():
                 + fan([(5, 12), (15.5, 8), (20, 7.5), (19.5, 21.5), (5.5, 22)], "#8a93a6") + glyph("M8.5 14.5H16 M8.5 17.5H14"))
 
 
+def flat_part(points, hue):
+    hue = mix(hue, "#000000", 0.1)
+    pts = " ".join(f"{x:.2f},{y:.2f}" for x, y in points)
+    return f'<polygon points="{pts}" fill="{hue}" stroke="{hue}" stroke-width="1" stroke-linejoin="round"/>'
+
+
+def flat_glyph(path):
+    return f'<path d="{path}" fill="none" stroke="{CREAM}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+
+
+def render_flat(name):
+    """The JetBrains look: flat colour, no seams, softly rounded corners."""
+    label, files, parts, glyph_path, extra = ICONS[name]
+    body = "".join(flat_part(pts, hue) for pts, hue, centre in parts)
+    return wrap(body + (flat_glyph(glyph_path) if glyph_path else "") + extra.replace("stroke-width=\"1.8\"", "stroke-width=\"1.6\""))
+
+
+def flat_folder():
+    return wrap(flat_part([(2, 6), (9, 5), (11, 7.5), (22, 8), (22, 19.5), (2.5, 20)], "#e0b04a")
+                + flat_part([(2, 10), (22, 9.5), (22, 19.5), (2.5, 20)], "#f0c870"))
+
+
+def flat_file():
+    return wrap(flat_part([(5, 2.5), (15, 2), (20, 7.5), (19.5, 21.5), (5.5, 22)], "#8a93a6")
+                + flat_part([(15, 2), (20, 7.5), (15.5, 8)], "#c8cfda") + flat_glyph("M8.5 14.5H16 M8.5 17.5H14"))
+
+
 def build():
-    OUT.mkdir(parents=True, exist_ok=True)
+    for style in ("clay", "jetbrains"):
+        (OUT / style).mkdir(parents=True, exist_ok=True)
     for name in ICONS:
-        (OUT / f"{name}.svg").write_text(render(name))
-    (OUT / "folder.svg").write_text(folder())
-    (OUT / "file.svg").write_text(plain_file())
+        (OUT / "clay" / f"{name}.svg").write_text(render(name))
+        (OUT / "jetbrains" / f"{name}.svg").write_text(render_flat(name))
+    (OUT / "clay" / "folder.svg").write_text(folder())
+    (OUT / "clay" / "file.svg").write_text(plain_file())
+    (OUT / "jetbrains" / "folder.svg").write_text(flat_folder())
+    (OUT / "jetbrains" / "file.svg").write_text(flat_file())
 
 
 def sheet(path=None):
     names = list(ICONS) + ["folder", "file"]
-    labels = {n: (ICONS[n][0], ICONS[n][1]) for n in ICONS}
-    labels["folder"] = ("Folder", "open and closed")
-    labels["file"] = ("Any other file", "")
-    cells = "".join(
-        f'<figure><div class="big"><img src="{OUT}/{n}.svg" width="96" height="96"></div>'
-        f'<div class="small"><img src="{OUT}/{n}.svg" width="18" height="18"><img src="{OUT}/{n}.svg" width="22" height="22"><img src="{OUT}/{n}.svg" width="32" height="32"></div>'
-        f'<figcaption><b>{labels[n][0]}</b><span>{labels[n][1] or "&nbsp;"}</span></figcaption></figure>' for n in names)
-    html = ('<!doctype html><meta charset="utf-8"><title>semi-colon clay icons</title><style>'
-            'body{margin:0;padding:34px 40px;background:#2b2d30;color:#e6e3dc;font-family:"Trebuchet MS",sans-serif}'
-            'h1{font-weight:400;font-size:30px;margin:0 0 4px;color:#ff6b57}p{margin:0 0 26px;color:#9a9ea6;font-size:16px}'
-            '.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}'
-            'figure{margin:0;background:#232427;border-radius:12px;padding:18px 10px 14px;text-align:center}'
-            '.big{height:100px}.small{display:flex;gap:14px;justify-content:center;align-items:center;height:40px;margin:6px 0 4px}'
-            'figcaption b{display:block;font-weight:400;font-size:17px}figcaption span{font:13px Consolas,monospace;color:#8a8e96}'
-            '</style><h1>semi-colon file icons: two-tone clay</h1>'
-            '<p>Every icon has its own shape. One for each language the Run button handles and each file type the editor shows. Shown at 96, then at the real sizes 18, 22 and 32.</p>'
-            f'<div class="grid">{cells}</div>')
+    labels = {n: ICONS[n][0] for n in ICONS}
+    labels["folder"], labels["file"] = "Folder", "Any other file"
+    def cells(style):
+        return "".join(
+            f'<figure><img src="{OUT}/{style}/{n}.svg" width="72" height="72">'
+            f'<div class="small"><img src="{OUT}/{style}/{n}.svg" width="18"><img src="{OUT}/{style}/{n}.svg" width="22"></div>'
+            f'<figcaption>{labels[n]}</figcaption></figure>' for n in names)
+    blocks = "".join(f'<h2>{title}</h2><div class="grid">{cells(style)}</div>'
+                     for style, title in (("clay", "Clay"), ("neo", "Neo"), ("jetbrains", "JetBrains")))
+    html = ('<!doctype html><meta charset="utf-8"><title>semi-colon icon styles</title><style>'
+            'body{margin:0;padding:30px 36px;background:#1b1c1e;color:#e6e3dc;font-family:"Trebuchet MS",sans-serif}'
+            'h1{font-weight:400;font-size:28px;margin:0 0 6px;color:#ff6b57}p{margin:0 0 10px;color:#9a9ea6}'
+            'h2{font-weight:400;font-size:20px;margin:26px 0 10px;color:#b4b6bb}'
+            '.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:12px}'
+            'figure{margin:0;background:#212225;border-radius:8px;padding:12px 4px 8px;text-align:center}'
+            '.small{display:flex;gap:10px;justify-content:center;align-items:center;height:26px;margin:4px 0}'
+            'figcaption{font-size:12px;color:#b4b6bb}</style>'
+            '<h1>semi-colon icon styles</h1><p>Choose one in Settings, Appearance, Icon Style.</p>' + blocks)
     Path(path or HERE / "contact_sheet.html").write_text(html)
 
 

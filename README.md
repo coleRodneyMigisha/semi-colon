@@ -6,7 +6,7 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 
 ## What it changes
 
-- **Look:** its own dark "clay" theme (warm graphite with a coral accent), faceted two-tone file icons, JetBrains Mono, and a matching terminal palette.
+- **Look:** two themes (Clay, warm graphite with a coral accent, and Neo, the original neon look), three file-icon styles you can switch between (Clay, Neo, JetBrains), JetBrains Mono, and a matching terminal palette.
 - **Layout:** one slim icon strip on the left, a quiet terminal header, run and debug buttons in the top bar.
 - **Motion:** short animations when you focus a pane, open or save a file, or run a task. Nothing
   moves while you are idle, and `"reduce_motion"` turns them off.
@@ -194,11 +194,20 @@ Rust is best installed with [rustup](https://rustup.rs). Where your distribution
 
 ## Settings worth knowing
 
-Open Settings with `Ctrl+Alt+S`; **Accent Colour** and **Icon Size** are at the top of
-**Appearance**. In the settings file they look like this:
+Open Settings with `Ctrl+Alt+S`. Under **Appearance**:
+
+- **Theme:** *semi-colon Clay* (warm graphite, coral accent; the default) or *semi-colon Neo* (the
+  original near-black look with a cyan accent and neon terminal colours).
+- **Icon Style:** *Clay* (flat two-tone shapes), *Neo* (neon outlines) or *JetBrains* (flat colour).
+- **Accent Colour:** leave it empty to use the theme's own, or type a hex colour.
+- **Icon Size:** in pixels, 12 to 28.
+
+In the settings file they look like this:
 
 ```json
 {
+  "theme": { "mode": "dark", "dark": "semi-colon Neo" },
+  "icon_style": "neo",
   "accent_color": "#ff6b57",
   "icon_size": 18,
   "tab_bar": { "position": "top" },

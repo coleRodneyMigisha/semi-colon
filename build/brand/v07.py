@@ -155,12 +155,17 @@ def apply(edit, read, write):
 
     # ---- icon size: one number scales every icon (default 18 px for what used to be 14) ----
     edit("crates/theme/src/theme.rs", "use std::sync::Arc;\n",
-         "use std::sync::Arc;\nuse std::sync::atomic::{AtomicU32, Ordering};\n\n"
+         "use std::sync::Arc;\nuse std::sync::atomic::{AtomicU8, AtomicU32, Ordering};\n\n"
          "static ICON_SCALE: AtomicU32 = AtomicU32::new(0x3f800000); // 1.0\n\n"
          "/// How much bigger than Zed's own sizes icons are drawn (semi-colon's icon size setting).\n"
          "pub fn icon_scale() -> f32 {\n    f32::from_bits(ICON_SCALE.load(Ordering::Relaxed))\n}\n\n"
          "/// Sets the icon scale; called whenever the theme settings load.\n"
-         "pub fn set_icon_scale(scale: f32) {\n    ICON_SCALE.store(scale.to_bits(), Ordering::Relaxed);\n}\n")
+         "pub fn set_icon_scale(scale: f32) {\n    ICON_SCALE.store(scale.to_bits(), Ordering::Relaxed);\n}\n\n"
+         "static ICON_STYLE: AtomicU8 = AtomicU8::new(0);\n\n"
+         "/// The folder of the chosen icon style under images/semi_colon: clay, neo or jetbrains.\n"
+         "pub fn icon_style_dir() -> &'static str {\n    match ICON_STYLE.load(Ordering::Relaxed) {\n        1 => \"neo\",\n        2 => \"jetbrains\",\n        _ => \"clay\",\n    }\n}\n\n"
+         "/// Chooses the icon style (0 clay, 1 neo, 2 jetbrains); called whenever the theme settings load.\n"
+         "pub fn set_icon_style(style: u8) {\n    ICON_STYLE.store(style, Ordering::Relaxed);\n}\n")
     edit("crates/ui/src/components/icon.rs",
          "            IconSize::Indicator => rems_from_px(10_f32),\n            IconSize::XSmall => rems_from_px(12_f32),\n"
          "            IconSize::Small => rems_from_px(14_f32),\n            IconSize::Medium => rems_from_px(16_f32),\n",
@@ -172,28 +177,78 @@ def apply(edit, read, write):
          "    pub accent_color: Option<String>,\n}",
          "    pub accent_color: Option<String>,\n\n"
          "    /// Size of the icons in the file tree, tabs and buttons, in pixels (12 to 28). 18 by default.\n"
-         "    pub icon_size: Option<u32>,\n}")
-    edit("crates/settings/src/vscode_import.rs", "            accent_color: None,\n", "            accent_color: None,\n            icon_size: None,\n")
+         "    pub icon_size: Option<u32>,\n\n"
+         "    /// Which set of file icons to draw: \"clay\", \"neo\" or \"jetbrains\".\n"
+         "    pub icon_style: Option<IconStyle>,\n}")
+    content_path = "crates/settings_content/src/theme.rs"
+    write(content_path, read(content_path).rstrip("\n") + """
+
+/// Which set of file icons to draw.
+#[derive(
+    Copy,
+    Clone,
+    Debug,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    MergeFrom,
+    PartialEq,
+    Eq,
+    strum::VariantArray,
+    strum::VariantNames,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum IconStyle {
+    /// Faceted two-tone clay.
+    #[default]
+    Clay,
+    /// Neon outlines.
+    Neo,
+    /// Flat colour, like the JetBrains IDEs.
+    #[serde(rename = "jetbrains")]
+    Jetbrains,
+}
+""")
+    edit("crates/settings/src/vscode_import.rs", "            accent_color: None,\n", "            accent_color: None,\n            icon_size: None,\n            icon_style: None,\n")
     edit("crates/theme_settings/src/settings.rs",
          "        let icon_theme_selection: IconThemeSelection = content.icon_theme.clone().unwrap().into();\n",
          "        let icon_theme_selection: IconThemeSelection = content.icon_theme.clone().unwrap().into();\n"
-         "        theme::set_icon_scale(content.icon_size.unwrap_or(18).clamp(12, 28) as f32 / 14.0);\n")
+         "        theme::set_icon_scale(content.icon_size.unwrap_or(18).clamp(12, 28) as f32 / 14.0);\n"
+         "        theme::set_icon_style(match content.icon_style.unwrap_or_default() {\n"
+         "            settings::IconStyle::Clay => 0,\n            settings::IconStyle::Neo => 1,\n            settings::IconStyle::Jetbrains => 2,\n        });\n")
+    edit("crates/settings_ui/src/settings_ui.rs", "        .add_basic_renderer::<settings::FolderIndicator>(render_dropdown)\n",
+         "        .add_basic_renderer::<settings::FolderIndicator>(render_dropdown)\n        .add_basic_renderer::<settings::IconStyle>(render_dropdown)\n")
 
     # ---- Settings > Appearance: accent colour and icon size, first on the page ----
     page = "crates/settings_ui/src/page_data.rs"
     edit(page, "    let items: Box<[SettingsPageItem]> = concat_sections!(\n        theme_section(),\n        buffer_font_section(),",
-         """    fn semi_colon_section() -> [SettingsPageItem; 3] {
+         """    fn semi_colon_section() -> [SettingsPageItem; 4] {
         [
             SettingsPageItem::SectionHeader("Colour and icons"),
             SettingsPageItem::SettingItem(SettingItem {
                 title: "Accent Colour",
-                description: "Colour of the cursor, selection and focused borders, as hex, for example #ff6b57.",
+                description: "Colour of the cursor, selection and focused borders, as hex, for example #ff6b57. Leave empty to use the theme's own colour.",
                 field: Box::new(SettingField {
                     organization_override: None,
                     json_path: Some("accent_color"),
                     pick: |settings_content| settings_content.theme.accent_color.as_ref(),
                     write: |settings_content, value, _| {
                         settings_content.theme.accent_color = value;
+                    },
+                }),
+                metadata: None,
+                files: USER,
+            }),
+            SettingsPageItem::SettingItem(SettingItem {
+                title: "Icon Style",
+                description: "The look of file and folder icons: Clay (faceted, two-tone), Neo (neon outlines) or JetBrains (flat colour).",
+                field: Box::new(SettingField {
+                    organization_override: None,
+                    json_path: Some("icon_style"),
+                    pick: |settings_content| settings_content.theme.icon_style.as_ref(),
+                    write: |settings_content, value, _| {
+                        settings_content.theme.icon_style = value;
                     },
                 }),
                 metadata: None,

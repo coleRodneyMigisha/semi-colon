@@ -24,14 +24,15 @@ actions!(
 );
 
 const STEPS: &[(&str, &str)] = &[
-    ("Welcome to semi-colon", "A quick look around, eight short steps. You can skip it now and open it again later from the command palette (Ctrl+Shift+P, then \"app tour: show\")."),
+    ("Welcome to semi-colon", "A quick look around, a few short steps. You can skip it now and open it again later from the command palette (Ctrl+Shift+P, then \"app tour: show\")."),
     ("Your files", "The project panel on the left lists your folders and files. Click the caret beside a folder to open it. Right-click for new file, rename and delete."),
     ("Run and debug", "The green Run button at the top runs the file you are looking at (Shift+F10). The coral flag button debugs it (Shift+F9). The arrow beside them lists every task."),
     ("Your open files", "Open files sit in the tab bar at the bottom of the window. Right-click the bar to move it to the top if you prefer."),
     ("Terminal", "Alt+F12 opens the terminal. On Windows it starts bash; open the New menu in the terminal to start PowerShell instead."),
     ("Outline", "The outline panel lists the functions, classes and variables in the file you are editing. Click an entry to jump to it."),
     ("More than code", "Open a notebook (.ipynb), a SQL file with the database panel, an .http file to send requests, or a .tex file to see the PDF as you type."),
-    ("Make it yours", "Settings (Ctrl+Alt+S) has the accent colour and the icon size under Appearance. The Update button in the bottom bar turns on when a new version is out."),
+    ("Pick your look", "Settings, then Appearance: choose the Clay or Neo theme, and the icon style: Clay (faceted), Neo (neon outlines) or JetBrains (flat colour). The accent colour and icon size are there too."),
+    ("Make it yours", "Settings open with Ctrl+Alt+S. The Update button in the bottom bar turns on when a new version is out, and installs it with one click."),
 ];
 
 pub fn init(cx: &mut App) {

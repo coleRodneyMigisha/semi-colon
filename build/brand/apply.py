@@ -123,15 +123,15 @@ put(SRC / "assets/images/zed_logo.svg", (HERE / "mark.svg").read_bytes())  # in-
 
 # ---------- file icons ----------
 icons = SRC / "assets/images/semi_colon"
-for svg in (HERE / "icons").glob("*.svg"):
-    # rasterised at its own size, so give it room to stay sharp on a 2x screen
-    put(icons / svg.name, svg.read_text().replace('width="16" height="16"', 'width="64" height="64"').encode())
+for svg in (HERE / "icons").rglob("*.svg"):
+    # one folder per icon style (clay, neo, jetbrains); rasterised at its own size, so give it room to stay sharp on a 2x screen
+    put(icons / svg.relative_to(HERE / "icons"), svg.read_text().replace('width="16" height="16"', 'width="64" height="64"').encode())
 
 # "icons/..." paths are tinted a single colour; embedded coloured art goes through img()
 edit("crates/ui/src/components/icon.rs", "IconSource::External(path) => {\n                return img(path)",
      'IconSource::External(path) => {\n'
      '                let source: gpui::ImageSource = match path.to_str() {\n'
-     '                    Some(asset) if asset.starts_with("images/semi_colon/") => asset.to_string().into(),\n'
+     '                    Some(asset) if asset.starts_with("images/semi_colon/") => asset.replacen("images/semi_colon/", &format!("images/semi_colon/{}/", theme::icon_style_dir()), 1).into(),\n'
      '                    _ => path.clone().into(),\n'
      '                };\n'
      '                return img(source)')
@@ -168,40 +168,60 @@ write(theme_file, text)
 
 # ---------- theme ----------
 one = json.loads(read("assets/themes/one/one.json"))
-style = next(t for t in one["themes"] if t["name"] == "One Dark")["style"]
-# the clay theme: warm graphite, coral accent, the colours of the clay logo and icons
-BG, PANEL, BAR, LINE, TEXT, MUTE, ACCENT = "#1b1c1eff", "#212225ff", "#25262aff", "#141517ff", "#e6e3dcff", "#9a9ea6ff", "#ff6b57ff"
-style.update({
-    "background": BAR, "editor.background": BG, "editor.gutter.background": BG, "panel.background": PANEL,
-    "surface.background": PANEL, "elevated_surface.background": "#2c2d31ff", "tab_bar.background": PANEL,
-    "tab.active_background": BG, "tab.inactive_background": PANEL, "toolbar.background": BG,
-    "title_bar.background": BAR, "title_bar.inactive_background": BAR, "status_bar.background": BAR,
-    "terminal.background": "#17181aff", "border": LINE, "border.variant": LINE, "border.focused": ACCENT,
-    "border.selected": ACCENT, "pane.focused_border": "#00000000", "panel.focused_border": ACCENT,
-    "text": TEXT, "text.muted": "#b4b6bbff", "text.placeholder": MUTE, "text.accent": ACCENT,
-    "icon": "#b4b6bbff", "icon.muted": MUTE, "icon.accent": ACCENT, "link_text.hover": ACCENT,
-    "element.background": "#2c2d31ff", "element.hover": "#303136ff", "element.selected": "#3a3b40ff",
-    "ghost_element.hover": "#2c2d31ff", "ghost_element.selected": "#2c2d31ff",
-    "editor.active_line.background": "#202125ff", "editor.line_number": "#5a5e66ff", "editor.active_line_number": TEXT,
-})
-# terminal: the clay palette, the same colours as the file icons
-ANSI = {"black": ("#4a4d54", "#6b6f78"), "red": ("#ec6a5a", "#ff8a7a"), "green": ("#7fbf8a", "#9fd6a8"),
-        "yellow": ("#e0b04a", "#f0c870"), "blue": ("#6fb0e0", "#92c4ec"), "magenta": ("#b394e0", "#c9b0ee"),
-        "cyan": ("#5fb8b0", "#85d0c8"), "white": ("#e6e3dc", "#ffffff")}
-for name, (normal, bright) in ANSI.items():
-    style[f"terminal.ansi.{name}"] = normal + "ff"
-    style[f"terminal.ansi.bright_{name}"] = bright + "ff"
-    style[f"terminal.ansi.dim_{name}"] = normal + "99"
-style["terminal.foreground"] = TEXT
-style["terminal.bright_foreground"] = "#ffffffff"
-style["players"][0] = {"cursor": ACCENT, "background": ACCENT, "selection": "#ff6b5733"}
-for name, colour in {"keyword": "#e8845f", "function": "#6fb0e0", "string": "#7fbf8a", "comment": "#7d8189",
-                     "number": "#e0b04a", "constant": "#b394e0", "property": "#b394e0", "type": "#5fb8b0",
-                     "variable": "#e6e3dc"}.items():
-    style["syntax"][name] = {**style["syntax"].get(name, {}), "color": colour + "ff"}
+base_style = next(t for t in one["themes"] if t["name"] == "One Dark")["style"]
+
+
+def paint(name, p):
+    """One semi-colon theme from One Dark's style plus a palette."""
+    style = json.loads(json.dumps(base_style))
+    style.update({
+        "background": p["bar"], "editor.background": p["bg"], "editor.gutter.background": p["bg"], "panel.background": p["panel"],
+        "surface.background": p["panel"], "elevated_surface.background": p["elevated"], "tab_bar.background": p["panel"],
+        "tab.active_background": p["tab_active"], "tab.inactive_background": p["panel"], "toolbar.background": p["bg"],
+        "title_bar.background": p["bar"], "title_bar.inactive_background": p["bar"], "status_bar.background": p["bar"],
+        "terminal.background": p["term_bg"], "border": p["line"], "border.variant": p["line"], "border.focused": p["accent"],
+        "border.selected": p["accent"], "pane.focused_border": "#00000000", "panel.focused_border": p["accent"],
+        "text": p["text"], "text.muted": p["text_muted"], "text.placeholder": p["mute"], "text.accent": p["accent"],
+        "icon": p["text_muted"], "icon.muted": p["mute"], "icon.accent": p["accent"], "link_text.hover": p["accent"],
+        "element.hover": p["hover"], "element.selected": p["selected"],
+        "ghost_element.hover": p["hover"], "ghost_element.selected": p["hover"],
+        "editor.active_line.background": p["active_line"], "editor.line_number": p["line_number"], "editor.active_line_number": p["text"],
+    })
+    if p.get("element_bg"):
+        style["element.background"] = p["element_bg"]
+    for colour, (normal, bright) in p["ansi"].items():
+        style[f"terminal.ansi.{colour}"] = normal + "ff"
+        style[f"terminal.ansi.bright_{colour}"] = bright + "ff"
+        style[f"terminal.ansi.dim_{colour}"] = normal + "99"
+    style["terminal.foreground"] = p["text"]
+    style["terminal.bright_foreground"] = "#ffffffff"
+    style["players"][0] = {"cursor": p["accent"], "background": p["accent"], "selection": p["selection"]}
+    for token, colour in p["syntax"].items():
+        style["syntax"][token] = {**style["syntax"].get(token, {}), "color": colour + "ff"}
+    return {"name": name, "appearance": "dark", "style": style}
+
+
+CLAY = dict(  # warm graphite, coral accent, the colours of the clay logo and icons
+    bg="#1b1c1eff", panel="#212225ff", bar="#25262aff", line="#141517ff", text="#e6e3dcff", mute="#9a9ea6ff", accent="#ff6b57ff",
+    text_muted="#b4b6bbff", elevated="#2c2d31ff", tab_active="#1b1c1eff", term_bg="#17181aff", element_bg="#2c2d31ff",
+    hover="#303136ff", selected="#3a3b40ff", active_line="#202125ff", line_number="#5a5e66ff", selection="#ff6b5733",
+    ansi={"black": ("#4a4d54", "#6b6f78"), "red": ("#ec6a5a", "#ff8a7a"), "green": ("#7fbf8a", "#9fd6a8"),
+          "yellow": ("#e0b04a", "#f0c870"), "blue": ("#6fb0e0", "#92c4ec"), "magenta": ("#b394e0", "#c9b0ee"),
+          "cyan": ("#5fb8b0", "#85d0c8"), "white": ("#e6e3dc", "#ffffff")},
+    syntax={"keyword": "#e8845f", "function": "#6fb0e0", "string": "#7fbf8a", "comment": "#7d8189", "number": "#e0b04a",
+            "constant": "#b394e0", "property": "#b394e0", "type": "#5fb8b0", "variable": "#e6e3dc"})
+NEO = dict(  # the original look: near-black, cyan accent, neon terminal
+    bg="#191a1cff", panel="#191a1cff", bar="#26282cff", line="#26282cff", text="#dfe1e5ff", mute="#7a7e85ff", accent="#2fd3e0ff",
+    text_muted="#b0b1b3ff", elevated="#202124ff", tab_active="#26282cff", term_bg="#191a1cff", element_bg=None,
+    hover="#2b2d31ff", selected="#34363bff", active_line="#1f2024ff", line_number="#4b5059ff", selection="#2fd3e033",
+    ansi={"black": ("#3a3d42", "#6b7078"), "red": ("#ff5c7a", "#ff8aa0"), "green": ("#4fd18b", "#7ee8ae"),
+          "yellow": ("#ffd84d", "#ffe78a"), "blue": ("#5b9dff", "#8cbcff"), "magenta": ("#c77dff", "#dba8ff"),
+          "cyan": ("#2fd3e0", "#79e8f0"), "white": ("#dfe1e5", "#ffffff")},
+    syntax={"keyword": "#cf8e6d", "function": "#56a8f5", "string": "#6aab73", "comment": "#7a7e85", "number": "#2aacb8",
+            "constant": "#c77dbb", "property": "#c77dbb", "type": "#86985d", "variable": "#bcbec4"})
 put(SRC / "assets/themes/semi-colon/semi-colon.json", json.dumps(
     {"$schema": one["$schema"], "name": "semi-colon", "author": "semi-colon",
-     "themes": [{"name": "semi-colon Dark", "appearance": "dark", "style": style}]}, indent=2).encode())
+     "themes": [paint("semi-colon Clay", CLAY), paint("semi-colon Neo", NEO)]}, indent=2).encode())
 
 # ---------- accent colour: one line in settings ----------
 edit("crates/settings_content/src/theme.rs",
@@ -260,9 +280,10 @@ for f in (HERE / "fonts").iterdir():
 # ---------- defaults ----------
 defaults = "assets/settings/default.json"
 edit(defaults, '"theme": {\n    "mode": "system",\n    "light": "One Light",\n    "dark": "One Dark",\n  },',
-     '"theme": {\n    "mode": "dark",\n    "light": "One Light",\n    "dark": "semi-colon Dark",\n  },\n'
-     '  // Accent colour as hex. Drives the cursor, selection and highlights.\n  "accent_color": "#ff6b57",\n'
-     '  // Size of icons in the file tree, tabs and buttons, in pixels (12 to 28).\n  "icon_size": 18,')
+     '"theme": {\n    "mode": "dark",\n    "light": "One Light",\n    "dark": "semi-colon Clay",\n  },\n'
+     '  // Accent colour as hex, for example "#ff6b57". Leave it out to use the theme\'s own accent.\n'
+     '  // Size of icons in the file tree, tabs and buttons, in pixels (12 to 28).\n  "icon_size": 18,\n'
+     '  // Icon style: "clay", "neo" or "jetbrains".\n  "icon_style": "clay",')
 edit(defaults, '"base_keymap": "Zed",', '"base_keymap": "JetBrains",')
 edit(defaults, '"buffer_font_family": ".ZedMono",', '"buffer_font_family": "JetBrains Mono",')
 edit(defaults, '"buffer_font_size": 15,', '"buffer_font_size": 13,')
