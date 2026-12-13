@@ -52,11 +52,16 @@ case " $distro " in
   *" fedora "*|*" rhel "*|*" centos "*) vk="sudo dnf install vulkan-loader mesa-vulkan-drivers" ;;
   *" arch "*|*" cachyos "*|*" manjaro "*|*" endeavouros "*) vk="sudo pacman -S vulkan-icd-loader   (and your GPU driver: vulkan-radeon, vulkan-intel or nvidia-utils)" ;;
   *" suse "*|*" opensuse "*) vk="sudo zypper install libvulkan1 Mesa-vulkan-device-select" ;;
+  *" debian "*|*" ubuntu "*) vk="sudo apt install mesa-vulkan-drivers libvulkan1" ;;
   *) vk="install your distribution's Vulkan loader and your GPU's Vulkan driver" ;;
 esac
 missing=$(ldd "$app/libexec/semi-colon-editor" 2>/dev/null | awk '/not found/{print $1}' | tr '\n' ' ')
 [ -n "$missing" ] && echo "Missing system libraries: $missing" >&2
-if ! ls /usr/share/vulkan/icd.d/*.json /etc/vulkan/icd.d/*.json >/dev/null 2>&1; then
+have_icd=
+for f in /usr/share/vulkan/icd.d/*.json /etc/vulkan/icd.d/*.json /usr/local/share/vulkan/icd.d/*.json; do
+  [ -e "$f" ] && have_icd=1
+done
+if [ -z "$have_icd" ]; then
   echo "No Vulkan graphics driver found, and semi-colon needs one to draw its window. On this system: $vk" >&2
 fi
 
