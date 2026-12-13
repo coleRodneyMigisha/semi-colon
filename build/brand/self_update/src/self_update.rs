@@ -21,6 +21,7 @@ const REPO: &str = "coleRodneyMigisha/semi-colon";
 /// The version this build was made from (written by build/brand/apply.py).
 const CURRENT: &str = include_str!("version.txt");
 const RECHECK: Duration = Duration::from_secs(6 * 60 * 60);
+const RETRY: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Deserialize)]
 struct Release {
@@ -58,6 +59,8 @@ impl UpdateButton {
                 let client = this.update(cx, |_, cx| cx.http_client()).ok();
                 let Some(client) = client else { return };
                 let result = cx.background_spawn(check(client)).await;
+                // a failed check (no network, a dropped connection) is tried again soon, not in six hours
+                let failed = result.is_err();
                 let keep_going = this
                     .update(cx, |this, cx| {
                         // never overwrite an install in progress
@@ -77,7 +80,7 @@ impl UpdateButton {
                 if !keep_going {
                     return;
                 }
-                cx.background_executor().timer(RECHECK).await;
+                cx.background_executor().timer(if failed { RETRY } else { RECHECK }).await;
             }
         });
         Self { status: Status::Checking, _checker: checker }

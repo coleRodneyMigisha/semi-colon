@@ -283,9 +283,11 @@ pub enum IconStyle {
              f"    fn resize_{side}_dock(&mut self, new_size: Pixels, window: &mut Window, cx: &mut App) {{\n"
              f"        if new_size < px({limit}.) {{\n"
              f"            self.{name}.update(cx, |dock, cx| dock.set_open(false, window, cx));\n"
-             "            return;\n        }\n")
+             "            return;\n        }\n"
+             "        let new_size = new_size.max(px(180.));\n")
     edit(ws, "    fn resize_bottom_dock(&mut self, new_size: Pixels, window: &mut Window, cx: &mut App) {\n",
          "    fn resize_bottom_dock(&mut self, new_size: Pixels, window: &mut Window, cx: &mut App) {\n"
          "        if new_size < px(60.) {\n"
          "            self.bottom_dock.update(cx, |dock, cx| dock.set_open(false, window, cx));\n"
-         "            return;\n        }\n")
+         "            return;\n        }\n"
+         "        let new_size = new_size.max(px(120.));\n")
