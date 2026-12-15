@@ -269,6 +269,14 @@ To bring in Postman requests, export the collection as **Collection v2.1**, then
 environments and file uploads are not imported. The file holds any tokens and passwords the
 collection held, so check it before you commit it.
 
+## GitHub sign-in
+
+To push or pull over HTTPS, open the command palette and run **github: sign in**. semi-colon shows a
+one-time code (also copied to your clipboard) and opens github.com/login/device; enter the code and
+approve. The token is kept in your system keychain and answers git's github.com password prompts.
+If you push without signing in, the sign-in starts by itself. **github: sign out** removes it.
+SSH remotes are not affected.
+
 ## Run and debug
 
 **▶** (**Shift+F10**) saves the file you are in and runs it in the terminal. The **bug** button

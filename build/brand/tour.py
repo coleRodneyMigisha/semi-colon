@@ -2,7 +2,7 @@
 from pathlib import Path
 
 HERE = Path(__file__).parent
-CRATES = ("app_tour", "self_update")
+CRATES = ("app_tour", "self_update", "github_login")
 
 
 def apply(edit, read, write):

@@ -366,6 +366,14 @@ import tour
 
 tour.apply(edit, read, write)
 
+import terminal_files
+
+terminal_files.apply(edit, read, write)
+
+import github
+
+github.apply(edit, read, write)
+
 for path, content in BUFFER.items():
     if not path.endswith("one/one.json"):
         put(SRC / path, content.encode())
