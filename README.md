@@ -269,13 +269,20 @@ To bring in Postman requests, export the collection as **Collection v2.1**, then
 environments and file uploads are not imported. The file holds any tokens and passwords the
 collection held, so check it before you commit it.
 
-## GitHub sign-in
+## Git and GitHub
 
-To push or pull over HTTPS, open the command palette and run **github: sign in**. semi-colon shows a
-one-time code (also copied to your clipboard) and opens github.com/login/device; enter the code and
-approve. The token is kept in your system keychain and answers git's github.com password prompts.
-If you push without signing in, the sign-in starts by itself. **github: sign out** removes it.
-SSH remotes are not affected.
+**Set up version control.** Open a folder that is not a git repository and the git panel offers two buttons:
+**Initialize Repository** (a plain `git init`) and **Set up and publish…**. The second one makes the folder a
+repository with a first commit, then asks where it should live: **Private on GitHub**, **Public on GitHub** or
+**Only on this computer**. Choosing the computer needs no GitHub account. You can also run **github: publish**
+from the command palette, and a push in a folder with no remote opens the same question.
+
+**Sign in.** To push or pull over HTTPS, run **github: sign in** from the command palette. semi-colon shows a
+one-time code (also copied to your clipboard) and opens github.com/login/device; enter the code and approve.
+The token stays in your own system keychain, so each person pushes to their own GitHub account, and it
+answers git's github.com password prompts. If you push or publish without signing in, the sign-in starts by
+itself. **github: sign out** removes it. SSH remotes, and any git credentials you already have, are not
+affected: they keep working as before.
 
 ## Run and debug
 

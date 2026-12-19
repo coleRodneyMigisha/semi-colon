@@ -60,3 +60,44 @@ def apply(edit, read, write):
                 );
             },""",
     )
+
+    # v0.8.5: a push with nowhere to push to offers to set up version control, instead of a toast that says no
+    edit(
+        "crates/git_ui/src/git_panel.rs",
+        """                Ok(None) => {
+                    this.update(cx, |this, cx| {
+                        this.show_error_toast(
+                            "push",
+                            anyhow::anyhow!("No remote available to push to. Add a remote to be able to publish changes."),
+                            cx,
+                        )
+                    })
+                    .ok();
+                    return Ok(());
+                }""",
+        """                Ok(None) => {
+                    cx.update(|window, cx| github_login::request_publish(window, cx)).ok();
+                    return Ok(());
+                }""",
+    )
+    # a folder with no repository gets a second button next to Initialize Repository
+    edit(
+        "crates/git_ui/src/git_panel.rs",
+        """                                    cx.dispatch_action(&git::Init);
+                                })
+                            }),
+                    )
+""",
+        """                                    cx.dispatch_action(&git::Init);
+                                })
+                            }),
+                    )
+                    .child(
+                        Button::new("publish_repository", "Set up and publish…")
+                            .label_size(LabelSize::Small)
+                            .style(ButtonStyle::Outlined)
+                            .tooltip(Tooltip::text("git init + first commit, on this computer or on GitHub"))
+                            .on_click(|_, window, cx| github_login::request_publish(window, cx)),
+                    )
+""",
+    )
