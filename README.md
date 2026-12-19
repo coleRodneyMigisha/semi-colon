@@ -4,6 +4,8 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 
 ![semi-colon](docs/main.jpg)
 
+**Manual:** [colerodneymigisha.github.io/semi-colon](https://colerodneymigisha.github.io/semi-colon/), one page for every feature and language. In the editor, open it with **Help → Documentation**. Its pages are the Markdown files in [`docs/src/`](docs/src/).
+
 ## What it changes
 
 - **Look:** two themes (Clay, warm graphite with a coral accent, and Neo, the original neon look), three file-icon styles you can switch between (Clay, Neo, JetBrains), JetBrains Mono, and a matching terminal palette.

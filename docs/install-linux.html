@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install on Linux · semi-colon manual</title>
+<meta name="description" content="semi-colon runs on x86_64 Linux with glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+, Fedora 37+, Arch, CachyOS, Manjaro, openSUSE and similar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="Open navigation"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button>
+  <a class="logo" href="index.html">semi-colon<i> ;</i> <span>manual</span></a>
+  <div class="search"><input id="q" type="search" placeholder="Search the manual…" aria-label="Search the manual" autocomplete="off"><div id="hits" class="hits" hidden></div></div>
+  <a class="gh" href="https://github.com/coleRodneyMigisha/semi-colon">GitHub ↗</a>
+</header>
+<div class="body">
+  <nav class="side" id="nav" aria-label="Manual">
+    <h4>Start</h4>
+    <a href="index.html">semi-colon manual</a>
+    <a href="install-linux.html" aria-current="page">Install on Linux</a>
+    <a href="install-macos.html">Install on macOS</a>
+    <a href="install-windows.html">Install on Windows</a>
+    <a href="tools-to-install.html">Tools for running your code</a>
+    <a href="first-steps.html">First steps</a>
+    <h4>Features</h4>
+    <a href="git.html">Git and GitHub</a>
+    <a href="notebooks.html">Notebooks</a>
+    <a href="databases.html">Databases</a>
+    <a href="api-requests.html">API requests</a>
+    <a href="run-debug.html">Run and debug</a>
+    <a href="latex.html">LaTeX</a>
+    <h4>Languages</h4>
+    <a href="languages.html">Languages</a>
+    <a href="python.html">Python</a>
+    <a href="javascript.html">JavaScript and TypeScript</a>
+    <a href="cpp.html">C and C++</a>
+    <a href="csharp.html">C#</a>
+    <a href="java.html">Java</a>
+    <a href="rust.html">Rust</a>
+    <a href="r.html">R</a>
+    <a href="sql.html">SQL</a>
+    <h4>Reference</h4>
+    <a href="settings.html">Settings and themes</a>
+    <a href="shortcuts.html">Keyboard shortcuts</a>
+    <a href="problems.html">Report a problem</a>
+    <a href="build-it.html">Build it yourself</a>
+  </nav>
+  <article>
+    <h1>Install on Linux</h1>
+    <p class="lead">semi-colon runs on x86_64 Linux with glibc 2.35 or newer: Ubuntu 22.04+, Debian 12+, Fedora 37+, Arch, CachyOS, Manjaro, openSUSE and similar.</p>
+<h2 id="debian-ubuntu-and-relatives">Debian, Ubuntu and relatives</h2>
+<p>This way semi-colon updates along with the rest of your system. It needs <code>sudo</code>.</p>
+<ol><li>Open a terminal. If <code>curl</code> is missing, install it: <code>sudo apt install curl</code>.</li><li>Add the key that signs semi-colon's releases:</li></ol>
+<pre><code>sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon.asc -o /etc/apt/keyrings/semi-colon.asc</code></pre>
+<ol start="3"><li>Add the package source:</li></ol>
+<pre><code>echo &quot;deb [signed-by=/etc/apt/keyrings/semi-colon.asc] https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/ ./&quot; | sudo tee /etc/apt/sources.list.d/semi-colon.list</code></pre>
+<ol start="4"><li>Install:</li></ol>
+<pre><code>sudo apt update &amp;&amp; sudo apt install semi-colon</code></pre>
+<ol start="5"><li>Start it from your application menu, or type <code>semi-colon</code>. To open a project: <code>semi-colon path/to/project</code>.</li></ol>
+<p><strong>Update:</strong> <code>sudo apt update &amp;&amp; sudo apt upgrade</code></p>
+<p><strong>Remove:</strong></p>
+<pre><code>sudo apt remove semi-colon
+sudo rm /etc/apt/sources.list.d/semi-colon.list /etc/apt/keyrings/semi-colon.asc</code></pre>
+<h2 id="any-linux-distribution-without-root">Any Linux distribution, without root</h2>
+<p>This installs into your home folder (<code>~/.local</code>).</p>
+<ol><li>Open a terminal. You need <code>curl</code>.</li><li>Install:</li></ol>
+<pre><code>curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh</code></pre>
+<ol start="3"><li>Start it from your application menu, or type <code>semi-colon</code>. If the command is not found, add <code>~/.local/bin</code> to your <code>PATH</code> (for bash: <code>echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.bashrc</code>, then open a new terminal).</li></ol>
+<p><strong>Update:</strong> click the <strong>Update</strong> button in the bottom bar when it lights up, or run the same command again.</p>
+<p><strong>Remove:</strong></p>
+<pre><code>curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh -s -- --uninstall</code></pre>
+<p><strong>Fedora, Arch, CachyOS and other non-Debian systems:</strong> the script is the way to install. You do not need a package for sound or the C++ runtime; semi-colon brings what it needs, and the script tells you if anything is still missing.</p>
+<h2 id="if-the-window-does-not-open">If the window does not open</h2>
+<p>semi-colon draws with Vulkan, so it needs your graphics card's Vulkan driver. The install script prints the exact command for your system if the driver is missing. For reference:</p>
+<div class="tablewrap"><table><thead><tr><th>System</th><th>Command</th></tr></thead><tbody><tr><td>Debian, Ubuntu</td><td><code>sudo apt install mesa-vulkan-drivers libvulkan1</code></td></tr><tr><td>Fedora</td><td><code>sudo dnf install mesa-vulkan-drivers vulkan-loader</code></td></tr><tr><td>Arch, CachyOS, Manjaro</td><td><code>sudo pacman -S vulkan-icd-loader</code> plus your card's driver: <code>vulkan-radeon</code> (AMD), <code>vulkan-intel</code> (Intel) or <code>nvidia-utils</code> (NVIDIA)</td></tr><tr><td>openSUSE</td><td><code>sudo zypper install libvulkan1 Mesa-vulkan-device-select</code></td></tr></tbody></table></div>
+<p>Then run <code>semi-colon --foreground</code> in a terminal to see any error, and <a href="https://github.com/coleRodneyMigisha/semi-colon/issues">open an issue</a> with what it prints.</p>
+<div class="pager"><a class="pv" href="index.html"><small>← Previous</small>semi-colon manual</a><a class="nx" href="install-macos.html"><small>Next →</small>Install on macOS</a></div>
+  </article>
+  <aside class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#debian-ubuntu-and-relatives">Debian, Ubuntu and relatives</a>
+    <a href="#any-linux-distribution-without-root">Any Linux distribution, without root</a>
+    <a href="#if-the-window-does-not-open">If the window does not open</a>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

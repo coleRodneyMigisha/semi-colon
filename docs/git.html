@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git and GitHub · semi-colon manual</title>
+<meta name="description" content="Put a folder under version control, on your computer or on GitHub, without leaving the editor.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="Open navigation"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button>
+  <a class="logo" href="index.html">semi-colon<i> ;</i> <span>manual</span></a>
+  <div class="search"><input id="q" type="search" placeholder="Search the manual…" aria-label="Search the manual" autocomplete="off"><div id="hits" class="hits" hidden></div></div>
+  <a class="gh" href="https://github.com/coleRodneyMigisha/semi-colon">GitHub ↗</a>
+</header>
+<div class="body">
+  <nav class="side" id="nav" aria-label="Manual">
+    <h4>Start</h4>
+    <a href="index.html">semi-colon manual</a>
+    <a href="install-linux.html">Install on Linux</a>
+    <a href="install-macos.html">Install on macOS</a>
+    <a href="install-windows.html">Install on Windows</a>
+    <a href="tools-to-install.html">Tools for running your code</a>
+    <a href="first-steps.html">First steps</a>
+    <h4>Features</h4>
+    <a href="git.html" aria-current="page">Git and GitHub</a>
+    <a href="notebooks.html">Notebooks</a>
+    <a href="databases.html">Databases</a>
+    <a href="api-requests.html">API requests</a>
+    <a href="run-debug.html">Run and debug</a>
+    <a href="latex.html">LaTeX</a>
+    <h4>Languages</h4>
+    <a href="languages.html">Languages</a>
+    <a href="python.html">Python</a>
+    <a href="javascript.html">JavaScript and TypeScript</a>
+    <a href="cpp.html">C and C++</a>
+    <a href="csharp.html">C#</a>
+    <a href="java.html">Java</a>
+    <a href="rust.html">Rust</a>
+    <a href="r.html">R</a>
+    <a href="sql.html">SQL</a>
+    <h4>Reference</h4>
+    <a href="settings.html">Settings and themes</a>
+    <a href="shortcuts.html">Keyboard shortcuts</a>
+    <a href="problems.html">Report a problem</a>
+    <a href="build-it.html">Build it yourself</a>
+  </nav>
+  <article>
+    <h1>Git and GitHub</h1>
+    <p class="lead">Put a folder under version control, on your computer or on GitHub, without leaving the editor.</p>
+<h2 id="set-up-version-control">Set up version control</h2>
+<p>Open a folder that is not a git repository and the git panel offers two buttons: <strong>Initialize Repository</strong> (a plain <code>git init</code>) and <strong>Set up and publish…</strong>. The second one makes the folder a repository with a first commit, then asks where it should live:</p>
+<ul><li><strong>Private on GitHub</strong></li><li><strong>Public on GitHub</strong></li><li><strong>Only on this computer</strong></li></ul>
+<p>Choosing the computer needs no GitHub account. You can also run <strong>github: publish</strong> from the command palette, and a push in a folder with no remote opens the same question.</p>
+<div class="note">If the first commit fails, git does not know your name yet. Run <code>git config --global user.name "Your Name"</code> and <code>git config --global user.email you@example.com</code>, then try again.</div>
+<h2 id="sign-in-to-github">Sign in to GitHub</h2>
+<p>To push or pull over HTTPS, run <strong>github: sign in</strong> from the command palette.</p>
+<ol><li>semi-colon shows a one-time code (also copied to your clipboard) and opens github.com/login/device.</li><li>Enter the code and approve.</li><li>The token stays in your own system keychain, so each person pushes to their own GitHub account.</li></ol>
+<p>The token answers git's github.com password prompts. If you push or publish without signing in, the sign-in starts by itself. <strong>github: sign out</strong> removes it.</p>
+<p>SSH remotes, and any git credentials you already have, are not affected: they keep working as before.</p>
+<h2 id="commands">Commands</h2>
+<div class="tablewrap"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody><tr><td><code>github: sign in</code></td><td>Starts the GitHub sign-in</td></tr><tr><td><code>github: sign out</code></td><td>Removes the saved sign-in</td></tr><tr><td><code>github: publish</code></td><td>Sets up version control: first commit, then your computer or GitHub</td></tr></tbody></table></div>
+<div class="pager"><a class="pv" href="first-steps.html"><small>← Previous</small>First steps</a><a class="nx" href="notebooks.html"><small>Next →</small>Notebooks</a></div>
+  </article>
+  <aside class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#set-up-version-control">Set up version control</a>
+    <a href="#sign-in-to-github">Sign in to GitHub</a>
+    <a href="#commands">Commands</a>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

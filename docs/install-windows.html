@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install on Windows · semi-colon manual</title>
+<meta name="description" content="Windows 10 (1809 or newer) and Windows 11, x86_64. This build is a preview.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="Open navigation"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button>
+  <a class="logo" href="index.html">semi-colon<i> ;</i> <span>manual</span></a>
+  <div class="search"><input id="q" type="search" placeholder="Search the manual…" aria-label="Search the manual" autocomplete="off"><div id="hits" class="hits" hidden></div></div>
+  <a class="gh" href="https://github.com/coleRodneyMigisha/semi-colon">GitHub ↗</a>
+</header>
+<div class="body">
+  <nav class="side" id="nav" aria-label="Manual">
+    <h4>Start</h4>
+    <a href="index.html">semi-colon manual</a>
+    <a href="install-linux.html">Install on Linux</a>
+    <a href="install-macos.html">Install on macOS</a>
+    <a href="install-windows.html" aria-current="page">Install on Windows</a>
+    <a href="tools-to-install.html">Tools for running your code</a>
+    <a href="first-steps.html">First steps</a>
+    <h4>Features</h4>
+    <a href="git.html">Git and GitHub</a>
+    <a href="notebooks.html">Notebooks</a>
+    <a href="databases.html">Databases</a>
+    <a href="api-requests.html">API requests</a>
+    <a href="run-debug.html">Run and debug</a>
+    <a href="latex.html">LaTeX</a>
+    <h4>Languages</h4>
+    <a href="languages.html">Languages</a>
+    <a href="python.html">Python</a>
+    <a href="javascript.html">JavaScript and TypeScript</a>
+    <a href="cpp.html">C and C++</a>
+    <a href="csharp.html">C#</a>
+    <a href="java.html">Java</a>
+    <a href="rust.html">Rust</a>
+    <a href="r.html">R</a>
+    <a href="sql.html">SQL</a>
+    <h4>Reference</h4>
+    <a href="settings.html">Settings and themes</a>
+    <a href="shortcuts.html">Keyboard shortcuts</a>
+    <a href="problems.html">Report a problem</a>
+    <a href="build-it.html">Build it yourself</a>
+  </nav>
+  <article>
+    <h1>Install on Windows</h1>
+    <p class="lead">Windows 10 (1809 or newer) and Windows 11, x86_64. This build is a preview.</p>
+<h2 id="install">Install</h2>
+<ol><li>Download <a href="https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-windows-x86_64-setup.exe"><code>semi-colon-windows-x86_64-setup.exe</code></a>.</li><li>Open it. Windows shows <strong>"Windows protected your PC"</strong> because the installer is not signed with a paid certificate: click <strong>More info</strong>, then <strong>Run anyway</strong>.</li><li>Accept the licence and choose the extras: a desktop shortcut, and <strong>Open with semi-colon</strong> in the right-click menu. It installs for your account only and needs no administrator rights.</li><li>For the terminal to open <strong>bash</strong>, install Git for Windows (<code>winget install -e --id Git.Git</code>); without it the terminal opens PowerShell. PowerShell is always one click away: open the <strong>New</strong> menu in the terminal panel and choose <strong>New PowerShell</strong>.</li><li>Start semi-colon from the Start menu. To open folders from a terminal with <code>semi-colon .</code>, add <code>%LOCALAPPDATA%\Programs\semi-colon\bin</code> to your <code>PATH</code>.</li></ol>
+<p><strong>Without installing:</strong> download <a href="https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/semi-colon-windows-x86_64.zip"><code>semi-colon-windows-x86_64.zip</code></a>, unzip it and run <code>semi-colon\semi-colon.exe</code>.</p>
+<h2 id="update-and-remove">Update and remove</h2>
+<p><strong>Update:</strong> click the <strong>Update</strong> button in the bottom bar when it lights up. semi-colon downloads the new installer, checks it, and restarts itself; your settings are kept.</p>
+<p><strong>Remove:</strong> <strong>Settings → Apps → Installed apps → semi-colon → Uninstall</strong>. Your settings stay in <code>%APPDATA%\semi-colon</code>.</p>
+<div class="note">The Windows build is new. Please <a href="https://github.com/coleRodneyMigisha/semi-colon/issues">open an issue</a> if something is wrong.</div>
+<div class="pager"><a class="pv" href="install-macos.html"><small>← Previous</small>Install on macOS</a><a class="nx" href="tools-to-install.html"><small>Next →</small>Tools for running your code</a></div>
+  </article>
+  <aside class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#install">Install</a>
+    <a href="#update-and-remove">Update and remove</a>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

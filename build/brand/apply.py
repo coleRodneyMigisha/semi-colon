@@ -374,6 +374,10 @@ import github
 
 github.apply(edit, read, write)
 
+import manual
+
+manual.apply(edit, read, write)
+
 for path, content in BUFFER.items():
     if not path.endswith("one/one.json"):
         put(SRC / path, content.encode())

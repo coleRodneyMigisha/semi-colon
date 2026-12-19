@@ -1,0 +1,29 @@
+## Start
+index
+install-linux
+install-macos
+install-windows
+tools-to-install
+first-steps
+## Features
+git
+notebooks
+databases
+api-requests
+run-debug
+latex
+## Languages
+languages
+python
+javascript
+cpp
+csharp
+java
+rust
+r
+sql
+## Reference
+settings
+shortcuts
+problems
+build-it

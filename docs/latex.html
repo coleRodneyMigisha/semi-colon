@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaTeX · semi-colon manual</title>
+<meta name="description" content="Edit `.tex` files with the PDF beside them, rebuilt when you save.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="Open navigation"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button>
+  <a class="logo" href="index.html">semi-colon<i> ;</i> <span>manual</span></a>
+  <div class="search"><input id="q" type="search" placeholder="Search the manual…" aria-label="Search the manual" autocomplete="off"><div id="hits" class="hits" hidden></div></div>
+  <a class="gh" href="https://github.com/coleRodneyMigisha/semi-colon">GitHub ↗</a>
+</header>
+<div class="body">
+  <nav class="side" id="nav" aria-label="Manual">
+    <h4>Start</h4>
+    <a href="index.html">semi-colon manual</a>
+    <a href="install-linux.html">Install on Linux</a>
+    <a href="install-macos.html">Install on macOS</a>
+    <a href="install-windows.html">Install on Windows</a>
+    <a href="tools-to-install.html">Tools for running your code</a>
+    <a href="first-steps.html">First steps</a>
+    <h4>Features</h4>
+    <a href="git.html">Git and GitHub</a>
+    <a href="notebooks.html">Notebooks</a>
+    <a href="databases.html">Databases</a>
+    <a href="api-requests.html">API requests</a>
+    <a href="run-debug.html">Run and debug</a>
+    <a href="latex.html" aria-current="page">LaTeX</a>
+    <h4>Languages</h4>
+    <a href="languages.html">Languages</a>
+    <a href="python.html">Python</a>
+    <a href="javascript.html">JavaScript and TypeScript</a>
+    <a href="cpp.html">C and C++</a>
+    <a href="csharp.html">C#</a>
+    <a href="java.html">Java</a>
+    <a href="rust.html">Rust</a>
+    <a href="r.html">R</a>
+    <a href="sql.html">SQL</a>
+    <h4>Reference</h4>
+    <a href="settings.html">Settings and themes</a>
+    <a href="shortcuts.html">Keyboard shortcuts</a>
+    <a href="problems.html">Report a problem</a>
+    <a href="build-it.html">Build it yourself</a>
+  </nav>
+  <article>
+    <h1>LaTeX</h1>
+    <p class="lead">Edit <code>.tex</code> files with the PDF beside them, rebuilt when you save.</p>
+<h2 id="preview">Preview</h2>
+<p>In a <code>.tex</code> file press <strong>▶</strong> (or <strong>Ctrl+Shift+V</strong>, <strong>⌘+Shift+V</strong> on macOS). The PDF opens beside the source and is rebuilt each time you save; errors appear above it with their line. The preview shows the first 60 pages.</p>
+<h2 id="multi-file-documents">Multi-file documents</h2>
+<p>Editing a chapter file previews the whole document: semi-colon finds the main file, or you can name it with <code>% !TEX root = ../main.tex</code> on the first line.</p>
+<h2 id="engines">Engines</h2>
+<p>Papers that use <code>fontspec</code> or system fonts are built with XeLaTeX (<code>% !TEX program = lualatex</code> or a <code>latexmkrc</code> overrides the choice).</p>
+<h2 id="what-you-need">What you need</h2>
+<p>It uses your own LaTeX (<code>latexmk</code>, or <code>tectonic</code>) and poppler to draw the pages; see <a href="tools-to-install.html">Tools for running your code</a>.</p>
+<div class="pager"><a class="pv" href="run-debug.html"><small>← Previous</small>Run and debug</a><a class="nx" href="languages.html"><small>Next →</small>Languages</a></div>
+  </article>
+  <aside class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#preview">Preview</a>
+    <a href="#multi-file-documents">Multi-file documents</a>
+    <a href="#engines">Engines</a>
+    <a href="#what-you-need">What you need</a>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

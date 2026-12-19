@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run and debug · semi-colon manual</title>
+<meta name="description" content="▶ runs the file you are in; the bug button debugs it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="Open navigation"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button>
+  <a class="logo" href="index.html">semi-colon<i> ;</i> <span>manual</span></a>
+  <div class="search"><input id="q" type="search" placeholder="Search the manual…" aria-label="Search the manual" autocomplete="off"><div id="hits" class="hits" hidden></div></div>
+  <a class="gh" href="https://github.com/coleRodneyMigisha/semi-colon">GitHub ↗</a>
+</header>
+<div class="body">
+  <nav class="side" id="nav" aria-label="Manual">
+    <h4>Start</h4>
+    <a href="index.html">semi-colon manual</a>
+    <a href="install-linux.html">Install on Linux</a>
+    <a href="install-macos.html">Install on macOS</a>
+    <a href="install-windows.html">Install on Windows</a>
+    <a href="tools-to-install.html">Tools for running your code</a>
+    <a href="first-steps.html">First steps</a>
+    <h4>Features</h4>
+    <a href="git.html">Git and GitHub</a>
+    <a href="notebooks.html">Notebooks</a>
+    <a href="databases.html">Databases</a>
+    <a href="api-requests.html">API requests</a>
+    <a href="run-debug.html" aria-current="page">Run and debug</a>
+    <a href="latex.html">LaTeX</a>
+    <h4>Languages</h4>
+    <a href="languages.html">Languages</a>
+    <a href="python.html">Python</a>
+    <a href="javascript.html">JavaScript and TypeScript</a>
+    <a href="cpp.html">C and C++</a>
+    <a href="csharp.html">C#</a>
+    <a href="java.html">Java</a>
+    <a href="rust.html">Rust</a>
+    <a href="r.html">R</a>
+    <a href="sql.html">SQL</a>
+    <h4>Reference</h4>
+    <a href="settings.html">Settings and themes</a>
+    <a href="shortcuts.html">Keyboard shortcuts</a>
+    <a href="problems.html">Report a problem</a>
+    <a href="build-it.html">Build it yourself</a>
+  </nav>
+  <article>
+    <h1>Run and debug</h1>
+    <p class="lead">▶ runs the file you are in; the bug button debugs it.</p>
+<h2 id="run-and-debug-a-file">Run and debug a file</h2>
+<p><strong>▶</strong> (<strong>Shift+F10</strong>) saves the file you are in and runs it in the terminal. The <strong>bug</strong> button (<strong>Shift+F9</strong>) starts the debugger on it; set breakpoints by clicking left of a line number, or with <strong>Ctrl+F8</strong>. The arrow beside them lists every task in the project.</p>
+<h2 id="what-each-language-does">What each language does</h2>
+<div class="tablewrap"><table><thead><tr><th>File</th><th>▶ runs</th><th>Debugger</th></tr></thead><tbody><tr><td>Python</td><td>the project's <code>.venv</code> Python, else <code>python3</code></td><td>yes</td></tr><tr><td>JavaScript, TypeScript</td><td><code>node</code> (TypeScript needs Node 22.6+, or <code>tsx</code> in the project)</td><td>yes</td></tr><tr><td>C, C++</td><td>see <a href="cpp.html">C and C++</a></td><td>yes (not for Makefile projects)</td></tr><tr><td>C#</td><td><code>dotnet run</code> in a project; a single file needs .NET 10</td><td>yes, in a project (on Linux: Ubuntu 24.04, Debian 13, Fedora 39 or newer)</td></tr><tr><td>Rust</td><td><code>cargo run</code> in a project, else <code>rustc</code></td><td>yes</td></tr><tr><td>Java</td><td><code>java File.java</code>, or <code>mvn compile exec:java</code> beside a <code>pom.xml</code></td><td>yes (needs a JDK)</td></tr><tr><td>R, shell</td><td><code>Rscript</code>, <code>bash</code></td><td>no</td></tr></tbody></table></div>
+<p>The debuggers download themselves the first time. For anything ▶ does not cover, write a task or a <code>.zed/debug.json</code>.</p>
+<h2 id="the-language-pages">The language pages</h2>
+<p>Each language has its own page with what to install and how it runs: <a href="python.html">Python</a>, <a href="javascript.html">JavaScript and TypeScript</a>, <a href="cpp.html">C and C++</a>, <a href="csharp.html">C#</a>, <a href="java.html">Java</a>, <a href="rust.html">Rust</a>, <a href="r.html">R</a> and <a href="sql.html">SQL</a>.</p>
+<div class="pager"><a class="pv" href="api-requests.html"><small>← Previous</small>API requests</a><a class="nx" href="latex.html"><small>Next →</small>LaTeX</a></div>
+  </article>
+  <aside class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#run-and-debug-a-file">Run and debug a file</a>
+    <a href="#what-each-language-does">What each language does</a>
+    <a href="#the-language-pages">The language pages</a>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>

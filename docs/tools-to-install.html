@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools for running your code · semi-colon manual</title>
+<meta name="description" content="semi-colon uses the compilers and runtimes on your computer. Install only what you use.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <button class="menu" id="menu" aria-label="Open navigation"><svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h16M1 7h16M1 13h16"/></svg></button>
+  <a class="logo" href="index.html">semi-colon<i> ;</i> <span>manual</span></a>
+  <div class="search"><input id="q" type="search" placeholder="Search the manual…" aria-label="Search the manual" autocomplete="off"><div id="hits" class="hits" hidden></div></div>
+  <a class="gh" href="https://github.com/coleRodneyMigisha/semi-colon">GitHub ↗</a>
+</header>
+<div class="body">
+  <nav class="side" id="nav" aria-label="Manual">
+    <h4>Start</h4>
+    <a href="index.html">semi-colon manual</a>
+    <a href="install-linux.html">Install on Linux</a>
+    <a href="install-macos.html">Install on macOS</a>
+    <a href="install-windows.html">Install on Windows</a>
+    <a href="tools-to-install.html" aria-current="page">Tools for running your code</a>
+    <a href="first-steps.html">First steps</a>
+    <h4>Features</h4>
+    <a href="git.html">Git and GitHub</a>
+    <a href="notebooks.html">Notebooks</a>
+    <a href="databases.html">Databases</a>
+    <a href="api-requests.html">API requests</a>
+    <a href="run-debug.html">Run and debug</a>
+    <a href="latex.html">LaTeX</a>
+    <h4>Languages</h4>
+    <a href="languages.html">Languages</a>
+    <a href="python.html">Python</a>
+    <a href="javascript.html">JavaScript and TypeScript</a>
+    <a href="cpp.html">C and C++</a>
+    <a href="csharp.html">C#</a>
+    <a href="java.html">Java</a>
+    <a href="rust.html">Rust</a>
+    <a href="r.html">R</a>
+    <a href="sql.html">SQL</a>
+    <h4>Reference</h4>
+    <a href="settings.html">Settings and themes</a>
+    <a href="shortcuts.html">Keyboard shortcuts</a>
+    <a href="problems.html">Report a problem</a>
+    <a href="build-it.html">Build it yourself</a>
+  </nav>
+  <article>
+    <h1>Tools for running your code</h1>
+    <p class="lead">semi-colon uses the compilers and runtimes on your computer. Install only what you use.</p>
+<p>Your settings are kept in <code>~/.config/semi-colon/</code> (on Windows, <code>%APPDATA%\semi-colon</code>), separate from any Zed you have.</p>
+<h2 id="linux-and-macos">Linux and macOS</h2>
+<div class="tablewrap"><table><thead><tr><th>For</th><th>Debian, Ubuntu</th><th>Fedora</th><th>macOS (Homebrew)</th></tr></thead><tbody><tr><td>C, C++</td><td><code>sudo apt install build-essential cmake</code></td><td><code>sudo dnf install gcc gcc-c++ make cmake</code></td><td><code>xcode-select --install</code>, <code>brew install cmake</code></td></tr><tr><td>C#</td><td><code>sudo apt install dotnet-sdk-10.0</code></td><td><code>sudo dnf install dotnet-sdk-10.0</code></td><td><code>brew install --cask dotnet-sdk</code></td></tr><tr><td>Go</td><td><code>sudo apt install golang-go</code></td><td><code>sudo dnf install golang</code></td><td><code>brew install go</code></td></tr><tr><td>Python</td><td><code>sudo apt install python3 python3-venv</code></td><td><code>sudo dnf install python3</code></td><td><code>brew install python</code></td></tr><tr><td>JavaScript, TypeScript</td><td><code>sudo apt install nodejs npm</code></td><td><code>sudo dnf install nodejs</code></td><td><code>brew install node</code></td></tr><tr><td>Java</td><td><code>sudo apt install default-jdk</code></td><td><code>sudo dnf install java-latest-openjdk-devel</code></td><td><code>brew install openjdk</code></td></tr><tr><td>R</td><td><code>sudo apt install r-base</code></td><td><code>sudo dnf install R</code></td><td><code>brew install --cask r</code></td></tr><tr><td>LaTeX preview</td><td><code>sudo apt install latexmk texlive-latex-extra texlive-xetex poppler-utils</code></td><td><code>sudo dnf install latexmk texlive-scheme-medium poppler-utils</code></td><td><code>brew install --cask mactex-no-gui</code>, <code>brew install poppler</code></td></tr></tbody></table></div>
+<h2 id="windows">Windows</h2>
+<p>Run these in PowerShell, then restart semi-colon so it sees the new programs:</p>
+<div class="tablewrap"><table><thead><tr><th>For</th><th>Command</th></tr></thead><tbody><tr><td>C, C++ (with make)</td><td><code>winget install -e --id BrechtSanders.WinLibs.POSIX.UCRT</code></td></tr><tr><td>CMake projects</td><td><code>winget install -e --id Kitware.CMake</code></td></tr><tr><td>C#</td><td><code>winget install -e --id Microsoft.DotNet.SDK.10</code></td></tr><tr><td>Go</td><td><code>winget install -e --id GoLang.Go</code></td></tr><tr><td>Python</td><td><code>winget install -e --id Python.Python.3.13</code></td></tr><tr><td>JavaScript, TypeScript</td><td><code>winget install -e --id OpenJS.NodeJS.LTS</code></td></tr><tr><td>Java</td><td><code>winget install -e --id Microsoft.OpenJDK.21</code></td></tr><tr><td>R</td><td><code>winget install -e --id RProject.R</code></td></tr><tr><td>LaTeX preview</td><td><code>winget install -e --id MiKTeX.MiKTeX</code>, <code>winget install -e --id StrawberryPerl.StrawberryPerl</code>, <code>winget install -e --id oschwartz10612.Poppler</code></td></tr></tbody></table></div>
+<h2 id="notes">Notes</h2>
+<p>Rust is best installed with <a href="https://rustup.rs">rustup</a>. Where your distribution has no <code>dotnet-sdk-10.0</code> package (Debian, older Ubuntu), follow <a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft's instructions</a>.</p>
+<div class="pager"><a class="pv" href="install-windows.html"><small>← Previous</small>Install on Windows</a><a class="nx" href="first-steps.html"><small>Next →</small>First steps</a></div>
+  </article>
+  <aside class="toc" aria-label="On this page">
+    <h4>On this page</h4>
+    <a href="#linux-and-macos">Linux and macOS</a>
+    <a href="#windows">Windows</a>
+    <a href="#notes">Notes</a>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="assets/search-index.js"></script>
+<script src="assets/site.js"></script>
+</body>
+</html>
