@@ -14,7 +14,7 @@
 
 ## Update and remove
 
-**Update:** click the **Update** button in the bottom bar when it lights up. semi-colon downloads the new installer, checks it, and restarts itself; your settings are kept.
+**Update:** click the **Update** button in the bottom bar when it lights up. semi-colon downloads the new installer, checks it, and restarts itself; your settings are kept. From a terminal, `semi-colon update` checks and `semi-colon update --apply` installs.
 
 **Remove:** **Settings → Apps → Installed apps → semi-colon → Uninstall**. Your settings stay in `%APPDATA%\semi-colon`.
 

@@ -5,6 +5,8 @@
 //! git's askpass prompts for github.com are then answered from the keychain; with no token saved,
 //! the push or pull starts the sign-in instead of failing quietly.
 
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use anyhow::{Context as _, Result, bail};
@@ -16,7 +18,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 use workspace::{Toast, Workspace, notifications::NotificationId};
 
-actions!(github, [SignIn, SignOut, Publish]);
+actions!(github, [SignIn, SignOut, Publish, MergeBranch, AbortMerge, DeleteTag, SetIdentity]);
 
 /// The public Client ID of the semi-colon OAuth App (device flow enabled). It is not a secret.
 const CLIENT_ID: &str = "Ov23liyWb2rBjGzWquvs";
@@ -27,7 +29,7 @@ struct SignInToast;
 
 pub fn init(cx: &mut App) {
     cx.observe_new(|workspace: &mut Workspace, _, _| {
-        workspace.register_action(|workspace, _: &SignIn, _, cx| sign_in(workspace, cx));
+        workspace.register_action(|workspace, _: &SignIn, window, cx| sign_in(workspace, window, cx));
         workspace.register_action(|workspace, _: &SignOut, _, cx| sign_out(workspace, cx));
         workspace.register_action(|workspace, _: &Publish, window, cx| publish(workspace, window, cx));
     })
@@ -128,7 +130,13 @@ async fn post_form(client: &Arc<dyn HttpClient>, url: &str, form: String) -> Res
     Ok(text)
 }
 
-async fn login_name(client: &Arc<dyn HttpClient>, token: &str) -> Result<String> {
+struct Profile {
+    login: String,
+    name: String,
+    email: String,
+}
+
+async fn profile(client: &Arc<dyn HttpClient>, token: &str) -> Result<Profile> {
     let request = http_client::Request::builder()
         .uri("https://api.github.com/user")
         .header("Accept", "application/json")
@@ -139,18 +147,32 @@ async fn login_name(client: &Arc<dyn HttpClient>, token: &str) -> Result<String>
     let mut text = String::new();
     response.body_mut().read_to_string(&mut text).await?;
     let value: serde_json::Value = serde_json::from_str(&text)?;
-    value["login"].as_str().map(str::to_string).context("GitHub did not say who you are")
+    let login = value["login"].as_str().map(str::to_string).context("GitHub did not say who you are")?;
+    let name = value["name"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or(&login).to_string();
+    // a private email address cannot be read, so use GitHub's own no-reply address, which GitHub links to the account
+    let email = match value["email"].as_str().filter(|e| !e.is_empty()) {
+        Some(email) => email.to_string(),
+        None => format!("{}+{login}@users.noreply.github.com", value["id"].as_u64().unwrap_or_default()),
+    };
+    Ok(Profile { login, name, email })
 }
 
-fn say(workspace: &mut Workspace, message: impl Into<String>, keep: bool, cx: &mut Context<Workspace>) {
+/// The saved GitHub token, if the user has signed in.
+pub fn saved_token(cx: &App) -> gpui::Task<Option<String>> {
+    let read = cx.read_credentials(KEY);
+    cx.spawn(async move |_| read.await.ok().flatten().and_then(|(_, token)| String::from_utf8(token).ok()))
+}
+
+pub fn say(workspace: &mut Workspace, message: impl Into<String>, keep: bool, cx: &mut Context<Workspace>) {
     let toast = Toast::new(NotificationId::unique::<SignInToast>(), message.into());
     workspace.show_toast(if keep { toast } else { toast.autohide() }, cx);
 }
 
-fn sign_in(_: &mut Workspace, cx: &mut Context<Workspace>) {
+fn sign_in(_: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     let client = cx.http_client();
-    cx.spawn(async move |workspace, cx| {
-        let outcome: Result<String> = async {
+    cx.spawn_in(window, async move |workspace, cx| {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let outcome: Result<Profile> = async {
             let text = post_form(
                 &client,
                 "https://github.com/login/device/code",
@@ -159,25 +181,51 @@ fn sign_in(_: &mut Workspace, cx: &mut Context<Workspace>) {
             .await
             .context("GitHub would not start a sign-in (is Device Flow enabled on the OAuth App?)")?;
             let code: DeviceCode = serde_json::from_str(&text).context("reading GitHub's reply")?;
-            let shown = code.clone_for_toast();
-            workspace.update(cx, |workspace, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(shown.0.clone()));
-                cx.open_url(&shown.1);
+            let (shown, page) = (code.user_code.clone(), code.verification_uri.clone());
+            let stop = cancelled.clone();
+            workspace.update_in(cx, |workspace, window, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(shown.clone()));
+                // the code stays on screen in a toast until the sign-in ends; the dialog is the first thing the user sees
                 say(
                     workspace,
-                    format!(
-                        "GitHub sign-in: enter the code {} at {} (the code is copied; this window keeps waiting).",
-                        shown.0, shown.1
-                    ),
+                    format!("GitHub sign-in code: {shown}. Enter it at {page}. This window finishes the sign-in by itself."),
                     true,
                     cx,
                 );
+                let answer = window.prompt(
+                    PromptLevel::Info,
+                    &format!("Your GitHub code is {shown}"),
+                    Some(&format!(
+                        "GitHub will ask for this code. It is copied already; paste it, or type it:\n\n        {shown}\n\n\
+                         1. Press \"Copy code and open GitHub\".\n\
+                         2. On the GitHub page, enter the code above and press Continue, then Authorize.\n\
+                         3. Come back here: semi-colon finishes the sign-in by itself.\n\n\
+                         If you close the page, open {page} again; the code is also in the message at the bottom."
+                    )),
+                    &["Copy code and open GitHub", "Cancel sign-in"],
+                    cx,
+                );
+                let (shown, page) = (shown.clone(), page.clone());
+                cx.spawn(async move |_, cx| {
+                    if answer.await.ok() == Some(0) {
+                        cx.update(|cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string(shown));
+                            cx.open_url(&page);
+                        });
+                    } else {
+                        stop.store(true, Ordering::SeqCst);
+                    }
+                })
+                .detach();
             })?;
 
             let mut interval = code.interval.max(5);
             let mut waited = 0;
             let token = loop {
                 cx.background_executor().timer(Duration::from_secs(interval)).await;
+                if cancelled.load(Ordering::SeqCst) {
+                    bail!("sign-in cancelled");
+                }
                 waited += interval;
                 if waited > code.expires_in {
                     bail!("the sign-in code expired: run github: sign in again");
@@ -204,16 +252,34 @@ fn sign_in(_: &mut Workspace, cx: &mut Context<Workspace>) {
                 }
             };
 
-            let login = login_name(&client, &token).await.unwrap_or_else(|_| "x-access-token".to_string());
-            let write = cx.update(|cx| cx.write_credentials(KEY, &login, token.as_bytes()));
+            let who = match profile(&client, &token).await {
+                Ok(who) => who,
+                Err(_) => Profile { login: "x-access-token".into(), name: String::new(), email: String::new() },
+            };
+            let write = cx.update(|_, cx| cx.write_credentials(KEY, &who.login, token.as_bytes()))?;
             write.await.context("no system keychain to keep the sign-in in")?;
-            Ok(login)
+            // commits need a name and an email: take them from the GitHub account if git has none
+            if !who.name.is_empty() {
+                let (name, email) = (who.name.clone(), who.email.clone());
+                cx.background_executor()
+                    .spawn(async move {
+                        if global_identity().is_none() {
+                            set_identity(&name, &email).ok();
+                        }
+                    })
+                    .await;
+            }
+            Ok(who)
         }
         .await;
 
         workspace
             .update(cx, |workspace, cx| match outcome {
-                Ok(login) => say(workspace, format!("Signed in to GitHub as {login}. Push or pull again."), false, cx),
+                Ok(who) => say(workspace, format!("Signed in to GitHub as {}. Push or pull again.", who.login), false, cx),
+                Err(error) if cancelled.load(Ordering::SeqCst) => {
+                    log::info!("github sign-in: {error:#}");
+                    say(workspace, "GitHub sign-in cancelled.", false, cx)
+                }
                 Err(error) => {
                     log::error!("github sign-in: {error:#}");
                     say(workspace, format!("GitHub sign-in failed: {error:#}"), false, cx)
@@ -238,15 +304,9 @@ fn sign_out(_: &mut Workspace, cx: &mut Context<Workspace>) {
     .detach();
 }
 
-impl DeviceCode {
-    fn clone_for_toast(&self) -> (String, String) {
-        (self.user_code.clone(), self.verification_uri.clone())
-    }
-}
-
 /// Run git in `dir`. With a token, GitHub is given it as an HTTP header (set through the environment, so it
 /// never appears in a command line or in .git/config).
-fn git(dir: &std::path::Path, args: &[&str], token: Option<&str>) -> Result<String> {
+pub fn git(dir: &Path, args: &[&str], token: Option<&str>) -> Result<String> {
     let mut command = std::process::Command::new("git");
     command.current_dir(dir).args(args).env("GIT_TERMINAL_PROMPT", "0");
     if let Some(token) = token {
@@ -284,7 +344,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// Make the folder a repository with a first commit, so it has history from the start.
-fn init_and_commit(dir: &std::path::Path) -> Result<()> {
+fn init_and_commit(dir: &Path) -> Result<()> {
     if git(dir, &["rev-parse", "--is-inside-work-tree"], None).is_err() {
         git(dir, &["init"], None)?;
         // `git init -b` needs git 2.28; this works on every version
@@ -293,8 +353,8 @@ fn init_and_commit(dir: &std::path::Path) -> Result<()> {
     if git(dir, &["rev-parse", "--verify", "HEAD"], None).is_err() {
         git(dir, &["add", "-A"], None)?;
         git(dir, &["commit", "-m", "Initial commit"], None).context(
-            "the first commit failed (an empty folder, or git does not know your name: \
-             git config --global user.name \"Your Name\" and user.email)",
+            "the first commit failed (an empty folder, or git does not know who you are yet: \
+             run \"git: set identity\" from the command palette, or sign in to GitHub)",
         )?;
     }
     Ok(())
@@ -303,7 +363,7 @@ fn init_and_commit(dir: &std::path::Path) -> Result<()> {
 async fn create_and_push(
     client: Arc<dyn HttpClient>,
     token: String,
-    dir: std::path::PathBuf,
+    dir: PathBuf,
     private: bool,
 ) -> Result<String> {
     init_and_commit(&dir)?;
@@ -396,4 +456,109 @@ fn publish(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Work
             .ok();
     })
     .detach();
+}
+
+// ---------- git actions that need no command line ----------
+
+/// The folder of the open project that git commands run in.
+pub fn repo_dir(workspace: &Workspace, cx: &App) -> Option<PathBuf> {
+    workspace
+        .project()
+        .read(cx)
+        .visible_worktrees(cx)
+        .find(|worktree| !worktree.read(cx).is_single_file())
+        .map(|worktree| worktree.read(cx).abs_path().to_path_buf())
+}
+
+/// The name and email git uses for new commits, if either is set for any repository on this computer.
+pub fn global_identity() -> Option<(String, String)> {
+    let name = git(Path::new("."), &["config", "--global", "user.name"], None).ok().filter(|n| !n.is_empty())?;
+    let email = git(Path::new("."), &["config", "--global", "user.email"], None).unwrap_or_default();
+    Some((name, email))
+}
+
+/// The identity git would use in `dir` (the repository's own, else the global one).
+pub fn identity(dir: &Path) -> Option<(String, String)> {
+    let name = git(dir, &["config", "user.name"], None).ok().filter(|n| !n.is_empty())?;
+    let email = git(dir, &["config", "user.email"], None).unwrap_or_default();
+    Some((name, email))
+}
+
+/// Set the name and email on every commit made from this computer.
+pub fn set_identity(name: &str, email: &str) -> Result<()> {
+    let here = Path::new(".");
+    git(here, &["config", "--global", "user.name", name], None)?;
+    git(here, &["config", "--global", "user.email", email], None)?;
+    Ok(())
+}
+
+/// Read "Your Name <you@example.com>" into its two parts.
+pub fn parse_identity(text: &str) -> Option<(String, String)> {
+    let (name, rest) = text.split_once('<')?;
+    let email = rest.split_once('>')?.0.trim();
+    let name = name.trim();
+    (!name.is_empty() && email.contains('@')).then(|| (name.to_string(), email.to_string()))
+}
+
+/// Branches that can be merged into the current one (local and remote), not the current branch itself.
+pub fn mergeable_branches(dir: &Path) -> Result<Vec<String>> {
+    let current = git(dir, &["rev-parse", "--abbrev-ref", "HEAD"], None).unwrap_or_default();
+    let remotes: Vec<String> = git(dir, &["remote"], None).unwrap_or_default().lines().map(str::to_string).collect();
+    let all = git(dir, &["branch", "--all", "--format=%(refname:short)"], None)?;
+    Ok(all
+        .lines()
+        .map(str::trim)
+        .filter(|name| !name.is_empty() && *name != current && !name.ends_with("/HEAD") && !remotes.iter().any(|r| r == name))
+        .map(str::to_string)
+        .collect())
+}
+
+/// Merge `branch` into the current branch. A merge that stops on conflicts says which files, and what to do next.
+pub fn merge(dir: &Path, branch: &str) -> Result<String> {
+    match git(dir, &["merge", "--no-edit", branch], None) {
+        Ok(_) => Ok(format!("Merged {branch} into the current branch.")),
+        Err(error) => {
+            let conflicts = git(dir, &["diff", "--name-only", "--diff-filter=U"], None).unwrap_or_default();
+            if conflicts.is_empty() {
+                return Err(error);
+            }
+            let files: Vec<&str> = conflicts.lines().collect();
+            bail!(
+                "merging {branch} stopped on {} file{} with conflicts ({}). Open each one, choose which side to keep, \
+                 stage it, then commit from the git panel. To give up instead, run git: abort merge.",
+                files.len(),
+                if files.len() == 1 { "" } else { "s" },
+                files.join(", ")
+            )
+        }
+    }
+}
+
+pub fn abort_merge(dir: &Path) -> Result<()> {
+    git(dir, &["merge", "--abort"], None).context("there is no merge in progress to abort")?;
+    Ok(())
+}
+
+pub fn tags(dir: &Path) -> Result<Vec<String>> {
+    Ok(git(dir, &["tag", "--list", "--sort=-creatordate"], None)?.lines().map(str::to_string).collect())
+}
+
+/// Delete a tag here, and on GitHub too when `remote` and the user is signed in.
+pub fn delete_tag(dir: &Path, tag: &str, remote: bool, token: Option<&str>) -> Result<String> {
+    git(dir, &["tag", "-d", tag], None)?;
+    if remote {
+        let Some(token) = token else {
+            bail!("deleted \"{tag}\" here, but sign in to GitHub (github: sign in) to delete it there too")
+        };
+        git(dir, &["push", "origin", &format!(":refs/tags/{tag}")], Some(token))?;
+        return Ok(format!("Deleted the tag \"{tag}\" here and on GitHub."));
+    }
+    Ok(format!("Deleted the tag \"{tag}\" from this computer."))
+}
+
+/// Clone `url` into a new folder inside `into`, signed in to GitHub when a token is given.
+pub fn clone(into: &Path, url: &str, token: Option<&str>) -> Result<()> {
+    let github = url.starts_with("https://github.com/");
+    git(into, &["clone", "--quiet", url], if github { token } else { None })?;
+    Ok(())
 }

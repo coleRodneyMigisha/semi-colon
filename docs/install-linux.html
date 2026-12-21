@@ -69,7 +69,7 @@ sudo rm /etc/apt/sources.list.d/semi-colon.list /etc/apt/keyrings/semi-colon.asc
 <ol><li>Open a terminal. You need <code>curl</code>.</li><li>Install:</li></ol>
 <pre><code>curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh</code></pre>
 <ol start="3"><li>Start it from your application menu, or type <code>semi-colon</code>. If the command is not found, add <code>~/.local/bin</code> to your <code>PATH</code> (for bash: <code>echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.bashrc</code>, then open a new terminal).</li></ol>
-<p><strong>Update:</strong> click the <strong>Update</strong> button in the bottom bar when it lights up, or run the same command again.</p>
+<p><strong>Update:</strong> click the <strong>Update</strong> button in the bottom bar when it lights up. Or, in a terminal, <code>semi-colon update</code> says whether a new version is out and <code>semi-colon update --apply</code> installs it. Running the install command again also works.</p>
 <p><strong>Remove:</strong></p>
 <pre><code>curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download/install.sh | sh -s -- --uninstall</code></pre>
 <p><strong>Fedora, Arch, CachyOS and other non-Debian systems:</strong> the script is the way to install. You do not need a package for sound or the C++ runtime; semi-colon brings what it needs, and the script tells you if anything is still missing.</p>

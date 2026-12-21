@@ -76,10 +76,10 @@ This installs into your home folder (`~/.local`).
    ```
 
 3. Start it from your application menu, or type `semi-colon`. If the command is not found, add
-   `~/.local/bin` to your `PATH` (for bash: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`,
+   `~/.local/bin` to your `PATH` (for zsh: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`; bash uses `~/.bashrc`,
    then open a new terminal).
 
-**Update:** click the **Update** button in the bottom bar when it lights up, or run the same command again.
+**Update:** click the **Update** button in the bottom bar when it lights up, or type `semi-colon update` in a terminal to check and `semi-colon update --apply` to install. Running the install command again also works.
 
 **Remove:**
 
@@ -126,7 +126,7 @@ xattr -cr /Applications/semi-colon.app
 
 **Update:** the **Update** button in the bottom bar lights up when a new version is out and opens
 the download page. Download the new `.dmg` and drag it onto Applications again, choosing
-**Replace**; your settings are kept.
+**Replace**; your settings are kept. `semi-colon update` in a terminal says whether a new version is out.
 
 **Remove:** drag semi-colon from Applications to the Bin.
 
@@ -151,7 +151,8 @@ The macOS build is new. Please
 `semi-colon\semi-colon.exe`.
 
 **Update:** click the **Update** button in the bottom bar when it lights up. semi-colon downloads
-the new installer, checks it, and restarts itself; your settings are kept.
+the new installer, checks it, and restarts itself; your settings are kept. From a terminal,
+`semi-colon update` checks and `semi-colon update --apply` installs.
 
 **Remove:** **Settings → Apps → Installed apps → semi-colon → Uninstall**. Your settings stay in
 `%APPDATA%\semi-colon`.
@@ -279,12 +280,18 @@ repository with a first commit, then asks where it should live: **Private on Git
 **Only on this computer**. Choosing the computer needs no GitHub account. You can also run **github: publish**
 from the command palette, and a push in a folder with no remote opens the same question.
 
-**Sign in.** To push or pull over HTTPS, run **github: sign in** from the command palette. semi-colon shows a
-one-time code (also copied to your clipboard) and opens github.com/login/device; enter the code and approve.
+**Sign in.** To push or pull over HTTPS, run **github: sign in** from the command palette. A window shows a
+one-time code in large type (it is also copied to your clipboard and kept in a message at the bottom). Press
+**Copy code and open GitHub**, enter the code on the GitHub page and approve; semi-colon finishes by itself.
 The token stays in your own system keychain, so each person pushes to their own GitHub account, and it
 answers git's github.com password prompts. If you push or publish without signing in, the sign-in starts by
 itself. **github: sign out** removes it. SSH remotes, and any git credentials you already have, are not
 affected: they keep working as before.
+
+**Git without the terminal.** Stage, commit, amend, push, pull, fetch, branches, stash, tags, history and
+conflicts are in the git panel. The panel's **…** menu adds what Zed leaves to the command line: **Merge
+Branch…**, **Abort Merge**, **Delete Tag…** and **Set Name and Email for Commits…** (signing in to GitHub fills
+these in for you). Cloning works for your private GitHub repositories once you are signed in.
 
 ## Run and debug
 

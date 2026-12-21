@@ -20,7 +20,7 @@ xattr -cr /Applications/semi-colon.app
 
 ## Update and remove
 
-**Update:** the **Update** button in the bottom bar lights up when a new version is out and opens the download page. Download the new `.dmg` and drag it onto Applications again, choosing **Replace**; your settings are kept.
+**Update:** the **Update** button in the bottom bar lights up when a new version is out and opens the download page. Download the new `.dmg` and drag it onto Applications again, choosing **Replace**; your settings are kept. In a terminal, `semi-colon update` says whether a new version is out.
 
 **Remove:** drag semi-colon from Applications to the Bin.
 

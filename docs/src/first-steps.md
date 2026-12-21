@@ -11,7 +11,7 @@ The first time you start semi-colon a short tour points out the main parts. Open
 - **Left strip:** one slim strip of panel buttons: files, git, databases, the terminal and debug.
 - **Terminal header:** a quiet header above the terminal with its tabs and a **+** button for a new terminal.
 - **Top bar:** the run button (▶) and the debug (bug) button.
-- **Bottom bar:** the **Update** button, which lights up when a newer version is out.
+- **Bottom bar:** the **Update** button, which lights up when a newer version is out. In a terminal, `semi-colon update` checks and `semi-colon update --apply` installs.
 
 ## The command palette
 

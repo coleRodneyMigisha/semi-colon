@@ -50,7 +50,7 @@ curl -fsSL https://github.com/coleRodneyMigisha/semi-colon/releases/latest/downl
 
 3. Start it from your application menu, or type `semi-colon`. If the command is not found, add `~/.local/bin` to your `PATH` (for bash: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`, then open a new terminal).
 
-**Update:** click the **Update** button in the bottom bar when it lights up, or run the same command again.
+**Update:** click the **Update** button in the bottom bar when it lights up. Or, in a terminal, `semi-colon update` says whether a new version is out and `semi-colon update --apply` installs it. Running the install command again also works.
 
 **Remove:**
 
