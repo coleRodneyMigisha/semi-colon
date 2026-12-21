@@ -57,8 +57,9 @@ def apply(edit, read, write):
                     let token = github_login::saved_token(cx);
                     cx.spawn(async move |_workspace, cx| {
                         let token = token.await;
-                        cx.background_spawn(async move {
-                            github_login::clone(destination_dir.as_path(), &repo_url, token.as_deref())
-                        })
-                        .await
+                        cx.background_executor()
+                            .spawn(async move {
+                                github_login::clone(destination_dir.as_path(), &repo_url, token.as_deref())
+                            })
+                            .await
                     })""")
