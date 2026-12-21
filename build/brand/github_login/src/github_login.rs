@@ -18,7 +18,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 use workspace::{Toast, Workspace, notifications::NotificationId};
 
-actions!(github, [SignIn, SignOut, Publish, MergeBranch, AbortMerge, DeleteTag, SetIdentity]);
+actions!(github, [SignIn, SignOut, Publish, MergeBranch, AbortMerge, RevertCommit, AbortRevert, RebaseBranch, ContinueRebase, AbortRebase, DeleteTag, SetIdentity]);
 
 /// The public Client ID of the semi-colon OAuth App (device flow enabled). It is not a secret.
 const CLIENT_ID: &str = "Ov23liyWb2rBjGzWquvs";
@@ -308,7 +308,7 @@ fn sign_out(_: &mut Workspace, cx: &mut Context<Workspace>) {
 /// never appears in a command line or in .git/config).
 pub fn git(dir: &Path, args: &[&str], token: Option<&str>) -> Result<String> {
     let mut command = std::process::Command::new("git");
-    command.current_dir(dir).args(args).env("GIT_TERMINAL_PROMPT", "0");
+    command.current_dir(dir).args(args).env("GIT_TERMINAL_PROMPT", "0").env("GIT_EDITOR", "true");
     if let Some(token) = token {
         command
             .env("GIT_CONFIG_COUNT", "1")
@@ -513,25 +513,97 @@ pub fn mergeable_branches(dir: &Path) -> Result<Vec<String>> {
         .collect())
 }
 
+/// If a git command stopped on conflicts, say which files and what to do next; otherwise hand back its own error.
+fn stopped_on_conflicts(dir: &Path, what: &str, next: &str, error: anyhow::Error) -> anyhow::Error {
+    let conflicts = git(dir, &["diff", "--name-only", "--diff-filter=U"], None).unwrap_or_default();
+    if conflicts.is_empty() {
+        return error;
+    }
+    let files: Vec<&str> = conflicts.lines().collect();
+    anyhow::anyhow!(
+        "{what} stopped on {} file{} with conflicts ({}). Open each one, choose which side to keep, stage it, then {next}",
+        files.len(),
+        if files.len() == 1 { "" } else { "s" },
+        files.join(", ")
+    )
+}
+
 /// Merge `branch` into the current branch. A merge that stops on conflicts says which files, and what to do next.
 pub fn merge(dir: &Path, branch: &str) -> Result<String> {
-    match git(dir, &["merge", "--no-edit", branch], None) {
-        Ok(_) => Ok(format!("Merged {branch} into the current branch.")),
-        Err(error) => {
-            let conflicts = git(dir, &["diff", "--name-only", "--diff-filter=U"], None).unwrap_or_default();
-            if conflicts.is_empty() {
-                return Err(error);
-            }
-            let files: Vec<&str> = conflicts.lines().collect();
-            bail!(
-                "merging {branch} stopped on {} file{} with conflicts ({}). Open each one, choose which side to keep, \
-                 stage it, then commit from the git panel. To give up instead, run git: abort merge.",
-                files.len(),
-                if files.len() == 1 { "" } else { "s" },
-                files.join(", ")
-            )
-        }
+    git(dir, &["merge", "--no-edit", branch], None).map_err(|error| {
+        stopped_on_conflicts(
+            dir,
+            &format!("merging {branch}"),
+            "commit from the git panel. To give up instead, run git: abort merge.",
+            error,
+        )
+    })?;
+    Ok(format!("Merged {branch} into the current branch."))
+}
+
+/// The latest commits on the current branch, as "abc1234  the message" lines paired with the commit id.
+pub fn recent_commits(dir: &Path) -> Result<Vec<(String, String)>> {
+    let log = git(dir, &["log", "-n", "50", "--format=%h%x09%s"], None)?;
+    Ok(log
+        .lines()
+        .filter_map(|line| line.split_once('\t'))
+        .map(|(id, subject)| (id.to_string(), format!("{id}  {subject}")))
+        .collect())
+}
+
+/// Undo a commit by adding a new commit that reverses it; history is not rewritten.
+pub fn revert(dir: &Path, commit: &str) -> Result<String> {
+    let parents = git(dir, &["rev-list", "--parents", "-n", "1", commit], None).unwrap_or_default();
+    let mut args = vec!["revert", "--no-edit"];
+    if parents.split_whitespace().count() > 2 {
+        // a merge commit: undo what it brought in, relative to the first parent
+        args.extend(["-m", "1"]);
     }
+    args.push(commit);
+    git(dir, &args, None).map_err(|error| {
+        stopped_on_conflicts(
+            dir,
+            &format!("reverting {commit}"),
+            "commit from the git panel. To give up instead, run git: abort revert.",
+            error,
+        )
+    })?;
+    Ok(format!("Reverted {commit}: a new commit undoes it."))
+}
+
+pub fn abort_revert(dir: &Path) -> Result<()> {
+    git(dir, &["revert", "--abort"], None).context("there is no revert in progress to abort")?;
+    Ok(())
+}
+
+/// Replay the current branch's commits on top of `onto`.
+pub fn rebase(dir: &Path, onto: &str) -> Result<String> {
+    git(dir, &["rebase", onto], None).map_err(|error| {
+        stopped_on_conflicts(
+            dir,
+            &format!("rebasing onto {onto}"),
+            "run git: continue rebase. To give up instead, run git: abort rebase.",
+            error,
+        )
+    })?;
+    Ok(format!("Rebased the current branch onto {onto}."))
+}
+
+pub fn continue_rebase(dir: &Path) -> Result<String> {
+    git(dir, &["rebase", "--continue"], None).map_err(|error| {
+        stopped_on_conflicts(
+            dir,
+            "the rebase",
+            "run git: continue rebase again. To give up instead, run git: abort rebase.",
+            error,
+        )
+    })?;
+    Ok("The rebase is finished.".to_string())
+}
+
+pub fn abort_rebase(dir: &Path) -> Result<()> {
+    git(dir, &["rebase", "--abort"], None).context("there is no rebase in progress to abort")?;
+    Ok(())
 }
 
 pub fn abort_merge(dir: &Path) -> Result<()> {

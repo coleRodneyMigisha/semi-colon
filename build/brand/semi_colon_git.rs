@@ -2,7 +2,9 @@
 //! from. They are in the git panel's menu and the command palette; the work is done by `github_login`.
 
 use editor::Editor;
-use github_login::{AbortMerge, DeleteTag, MergeBranch, SetIdentity};
+use github_login::{
+    AbortMerge, AbortRebase, AbortRevert, ContinueRebase, DeleteTag, MergeBranch, RebaseBranch, RevertCommit, SetIdentity,
+};
 use gpui::{
     App, Context, DismissEvent, Entity, EventEmitter, FocusHandle, Focusable, PromptLevel, SharedString, WeakEntity,
     Window,
@@ -15,6 +17,23 @@ pub fn init(cx: &mut App) {
     cx.observe_new(|workspace: &mut Workspace, _, _| {
         workspace.register_action(|workspace, _: &MergeBranch, window, cx| merge_branch(workspace, window, cx));
         workspace.register_action(|workspace, _: &AbortMerge, window, cx| abort_merge(workspace, window, cx));
+        workspace.register_action(|workspace, _: &RevertCommit, window, cx| revert_commit(workspace, window, cx));
+        workspace.register_action(|workspace, _: &AbortRevert, window, cx| {
+            confirm_and_run(workspace, window, cx, "Abort the revert?", "The branch goes back to how it was before the revert.", "Abort revert", |dir| {
+                github_login::abort_revert(&dir).map(|()| "The revert was aborted.".to_string())
+            })
+        });
+        workspace.register_action(|workspace, _: &RebaseBranch, window, cx| rebase_branch(workspace, window, cx));
+        workspace.register_action(|workspace, _: &ContinueRebase, window, cx| {
+            confirm_and_run(workspace, window, cx, "Continue the rebase?", "Use this after you resolved the conflicts and staged those files.", "Continue", |dir| {
+                github_login::continue_rebase(&dir)
+            })
+        });
+        workspace.register_action(|workspace, _: &AbortRebase, window, cx| {
+            confirm_and_run(workspace, window, cx, "Abort the rebase?", "The branch goes back to how it was before the rebase. Changes you made while resolving conflicts are lost.", "Abort rebase", |dir| {
+                github_login::abort_rebase(&dir).map(|()| "The rebase was aborted.".to_string())
+            })
+        });
         workspace.register_action(|workspace, _: &DeleteTag, window, cx| delete_tag(workspace, window, cx));
         workspace.register_action(|workspace, _: &SetIdentity, window, cx| set_identity(workspace, window, cx));
     })
@@ -101,6 +120,116 @@ fn abort_merge(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<
         }
     })
     .detach();
+}
+
+/// Ask "are you sure?", then run `run` in the repository folder and say how it went.
+fn confirm_and_run(
+    workspace: &mut Workspace,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+    title: &'static str,
+    detail: &'static str,
+    button: &'static str,
+    run: impl FnOnce(std::path::PathBuf) -> anyhow::Result<String> + Send + 'static,
+) {
+    let Some(dir) = github_login::repo_dir(workspace, cx) else {
+        github_login::say(workspace, "Open a folder first.", false, cx);
+        return;
+    };
+    cx.spawn_in(window, async move |workspace, cx| {
+        let Ok(sure) = cx.update(|window, cx| window.prompt(PromptLevel::Warning, title, Some(detail), &[button, "Cancel"], cx))
+        else {
+            return;
+        };
+        if sure.await.ok() != Some(0) {
+            return;
+        }
+        match cx.background_executor().spawn(async move { run(dir) }).await {
+            Ok(message) => report(&workspace, cx, message, false),
+            Err(error) => report(&workspace, cx, format!("{error:#}"), true),
+        }
+    })
+    .detach();
+}
+
+/// Pick one of `names`, confirm, then run `run(folder, choice)`.
+fn pick_and_run(
+    workspace: &mut Workspace,
+    window: &mut Window,
+    cx: &mut Context<Workspace>,
+    list: impl FnOnce(&std::path::Path) -> anyhow::Result<Vec<(String, String)>> + Send + 'static,
+    asking: &'static str,
+    confirm_title: impl FnOnce(&str) -> String + 'static,
+    confirm_detail: &'static str,
+    button: &'static str,
+    run: impl FnOnce(&std::path::Path, &str) -> anyhow::Result<String> + Send + 'static,
+) {
+    let Some(dir) = github_login::repo_dir(workspace, cx) else {
+        github_login::say(workspace, "Open a folder first.", false, cx);
+        return;
+    };
+    let handle = workspace.weak_handle();
+    cx.spawn_in(window, async move |workspace, cx| {
+        let listing = {
+            let dir = dir.clone();
+            cx.background_executor().spawn(async move { list(&dir) }).await
+        };
+        // each entry is (what to run on, what to show)
+        let entries = match listing {
+            Ok(entries) if !entries.is_empty() => entries,
+            Ok(_) => return report(&workspace, cx, "There is nothing to choose from.".into(), false),
+            Err(error) => return report(&workspace, cx, format!("{error:#}"), false),
+        };
+        let options: Vec<SharedString> = entries.iter().map(|(_, shown)| shown.clone().into()).collect();
+        let Ok(choose) = cx.update(|window, cx| crate::picker_prompt::prompt(asking, options, handle.clone(), window, cx)) else {
+            return;
+        };
+        let Some(index) = choose.await else { return };
+        let target = entries[index].0.clone();
+        let title = confirm_title(&entries[index].1);
+        let Ok(sure) = cx.update(|window, cx| {
+            window.prompt(PromptLevel::Warning, &title, Some(confirm_detail), &[button, "Cancel"], cx)
+        }) else {
+            return;
+        };
+        if sure.await.ok() != Some(0) {
+            return;
+        }
+        match cx.background_executor().spawn(async move { run(&dir, &target) }).await {
+            Ok(message) => report(&workspace, cx, message, false),
+            Err(error) => report(&workspace, cx, format!("Could not finish: {error:#}"), true),
+        }
+    })
+    .detach();
+}
+
+fn revert_commit(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
+    pick_and_run(
+        workspace,
+        window,
+        cx,
+        github_login::recent_commits,
+        "Undo which commit?",
+        |shown| format!("Undo the commit {shown}?"),
+        "This adds a new commit that reverses it. The old commit stays in the history, so nothing is lost.",
+        "Undo it",
+        github_login::revert,
+    );
+}
+
+fn rebase_branch(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
+    pick_and_run(
+        workspace,
+        window,
+        cx,
+        |dir| github_login::mergeable_branches(dir).map(|names| names.into_iter().map(|n| (n.clone(), n)).collect()),
+        "Rebase the current branch onto which branch?",
+        |shown| format!("Rebase the current branch onto {shown}?"),
+        "Your commits are replayed on top of that branch, which rewrites them. If you already pushed them, \
+         pushing again needs a force push. Save your open files first.",
+        "Rebase",
+        github_login::rebase,
+    );
 }
 
 fn delete_tag(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {

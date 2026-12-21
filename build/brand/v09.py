@@ -1,5 +1,5 @@
 """v0.9.0: `semi-colon update [--apply]` on the command line, a sign-in dialog that shows the GitHub code,
-and the git actions Zed leaves to the command line (merge, abort merge, delete tag, set identity, clone private
+and the git actions Zed leaves to the command line (merge, revert, rebase, delete tag, set identity, clone private
 repositories) in the git panel's menu. Called by apply.py with its edit helpers."""
 from pathlib import Path
 
@@ -39,6 +39,11 @@ def apply(edit, read, write):
          '            .separator()\n'
          '            .action("Merge Branch…", github_login::MergeBranch.boxed_clone())\n'
          '            .action("Abort Merge", github_login::AbortMerge.boxed_clone())\n'
+         '            .action("Undo a Commit (Revert)…", github_login::RevertCommit.boxed_clone())\n'
+         '            .action("Abort Revert", github_login::AbortRevert.boxed_clone())\n'
+         '            .action("Rebase onto Branch…", github_login::RebaseBranch.boxed_clone())\n'
+         '            .action("Continue Rebase", github_login::ContinueRebase.boxed_clone())\n'
+         '            .action("Abort Rebase", github_login::AbortRebase.boxed_clone())\n'
          '            .action("Delete Tag…", github_login::DeleteTag.boxed_clone())\n'
          '            .separator()\n'
          '            .action("Set Name and Email for Commits…", github_login::SetIdentity.boxed_clone())\n'

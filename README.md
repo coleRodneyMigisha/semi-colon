@@ -290,7 +290,7 @@ affected: they keep working as before.
 
 **Git without the terminal.** Stage, commit, amend, push, pull, fetch, branches, stash, tags, history and
 conflicts are in the git panel. The panel's **…** menu adds what Zed leaves to the command line: **Merge
-Branch…**, **Abort Merge**, **Delete Tag…** and **Set Name and Email for Commits…** (signing in to GitHub fills
+Branch…**, **Abort Merge**, **Undo a Commit (Revert)…**, **Rebase onto Branch…** (with **Continue** and **Abort**), **Delete Tag…** and **Set Name and Email for Commits…** (signing in to GitHub fills
 these in for you). Cloning works for your private GitHub repositories once you are signed in.
 
 ## Run and debug

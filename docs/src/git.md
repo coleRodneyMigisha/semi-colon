@@ -33,6 +33,8 @@ These are in the git panel's **…** menu and in the command palette. The rest o
 
 - **Merge Branch…** picks a branch and merges it into the one you are on. If the two changed the same lines, semi-colon lists the files with conflicts. Open each one, choose which side to keep, stage it, and commit from the git panel.
 - **Abort Merge** gives up a merge and puts the branch back as it was.
+- **Undo a Commit (Revert)…** lists your latest commits; the one you pick is undone by a new commit that reverses it, so the history is kept. **Abort Revert** gives up if it stopped on conflicts.
+- **Rebase onto Branch…** replays your commits on top of another branch. If it stops on conflicts, resolve and stage the files, then run **Continue Rebase**; **Abort Rebase** puts everything back. Rebasing rewrites your commits, so a branch you already pushed needs a force push afterwards.
 - **Delete Tag…** removes a tag on your computer, or on GitHub too.
 - **Set Name and Email for Commits…** sets who your commits are from, as `Your Name <you@example.com>`.
 - **Clone**, from the git panel, also works for your private GitHub repositories once you are signed in.
@@ -46,5 +48,10 @@ These are in the git panel's **…** menu and in the command palette. The rest o
 | `github: publish` | Sets up version control: first commit, then your computer or GitHub |
 | `git: merge branch` | Merges a branch into the current one |
 | `git: abort merge` | Cancels a merge that stopped on conflicts |
+| `git: revert commit` | Undoes a commit with a new commit |
+| `git: abort revert` | Cancels a revert that stopped on conflicts |
+| `git: rebase branch` | Rebases the current branch onto another |
+| `git: continue rebase` | Carries on after you resolved conflicts |
+| `git: abort rebase` | Cancels a rebase and restores the branch |
 | `git: delete tag` | Deletes a tag here, or here and on GitHub |
 | `git: set identity` | Sets the name and email on your commits |
