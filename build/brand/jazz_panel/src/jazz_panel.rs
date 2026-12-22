@@ -94,7 +94,9 @@ impl JazzPanel {
                 let watch = cx.spawn_in(window, async move |this, cx| {
                     loop {
                         cx.background_executor().timer(LOOK_EVERY).await;
-                        let Ok(open) = this.update(cx, |this, cx| this.look(&handle, cx)) else {
+                        let Ok(open) = this.update(cx, |this: &mut JazzPanel, cx: &mut Context<JazzPanel>| {
+                            this.look(&handle, cx)
+                        }) else {
                             break;
                         };
                         if open {
