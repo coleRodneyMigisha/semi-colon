@@ -246,8 +246,36 @@ async fn check(client: Arc<dyn HttpClient>) -> Result<Option<Status>> {
     Ok(Some(Status::Available {
         version,
         release_url: release.html_url,
-        assets: release.assets.into_iter().map(|a| (a.name, a.browser_download_url)).collect(),
+        assets: release
+            .assets
+            .into_iter()
+            .filter(|a| trusted_download(&a.browser_download_url))
+            .map(|a| (a.name, a.browser_download_url))
+            .collect(),
     }))
+}
+
+/// Only files attached to this repository's own releases are downloaded.
+fn trusted_download(url: &str) -> bool {
+    url.strip_prefix(&format!("https://github.com/{REPO}/releases/download/"))
+        .is_some_and(|rest| !rest.is_empty() && !rest.contains(".."))
+}
+
+/// Where the download goes. On Linux, a fresh folder beside the installed copy (in the user's own
+/// ~/.local/lib), never a guessable name in the shared /tmp, where another user could swap the file
+/// between the checksum and the install. Elsewhere, the user's own temporary folder.
+fn download_dir(platform: Platform, exe: Option<&Path>) -> Result<PathBuf> {
+    let dir = match platform {
+        Platform::Linux => exe
+            .and_then(|exe| exe.parent()?.parent()?.parent())
+            .context("cannot tell where semi-colon is installed")?
+            .join(".semi-colon.download"),
+        _ => std::env::temp_dir().join(format!("semi-colon-update-{}", std::process::id())),
+    };
+    let _ = std::fs::remove_dir_all(&dir);
+    // create_dir, not create_dir_all: fail if something else made it in the meantime
+    std::fs::create_dir(&dir).with_context(|| format!("could not make {}", dir.display()))?;
+    Ok(dir)
 }
 
 async fn download(client: &Arc<dyn HttpClient>, url: &str, to: &Path) -> Result<()> {
@@ -285,12 +313,14 @@ async fn install(
     exe: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {
     let (name, url) = asset;
-    let work = std::env::temp_dir().join(format!("semi-colon-update-{}", std::process::id()));
-    std::fs::create_dir_all(&work)?;
+    // never install what cannot be checked
+    let (_, sums_url) = sums.context("the release has no checksum list (SHA256SUMS), so the download cannot be checked")?;
+    let work = download_dir(platform, exe.as_deref())?;
     let file = work.join(&name);
     download(&client, &url, &file).await?;
-    if let Some((_, sums_url)) = sums {
-        verify(&file, &name, &get_text(&client, &sums_url).await?)?;
+    if let Err(error) = verify(&file, &name, &get_text(&client, &sums_url).await?) {
+        let _ = std::fs::remove_dir_all(&work);
+        return Err(error);
     }
     match platform {
         Platform::Linux => {

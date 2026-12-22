@@ -18,6 +18,9 @@ use serde::Deserialize;
 use std::sync::Arc;
 use workspace::{Toast, Workspace, notifications::NotificationId};
 
+mod prompt;
+use prompt::{Ask, classify};
+
 actions!(github, [SignIn, SignOut, Publish, MergeBranch, AbortMerge, RevertCommit, AbortRevert, RebaseBranch, ContinueRebase, AbortRebase, DeleteTag, SetIdentity]);
 
 /// The public Client ID of the semi-colon OAuth App (device flow enabled). It is not a secret.
@@ -46,21 +49,6 @@ pub fn request_publish(window: &mut Window, cx: &mut App) {
     window.dispatch_action(Publish.boxed_clone(), cx);
 }
 
-enum Ask {
-    User,
-    Password,
-}
-
-fn classify(prompt: &str) -> Option<Ask> {
-    let prompt = prompt.trim_start();
-    if prompt.starts_with("Username for 'https://github.com") {
-        Some(Ask::User)
-    } else if prompt.starts_with("Password for 'https://") && prompt.contains("github.com") {
-        Some(Ask::Password)
-    } else {
-        None
-    }
-}
 
 /// Answer one of git's prompts from the saved sign-in.
 /// `other` gets every prompt that is not for github.com, `unsigned` a github.com prompt with no token saved.
