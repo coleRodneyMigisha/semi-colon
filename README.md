@@ -391,5 +391,5 @@ extension store it uses is Zed's, and so is any sign-in it offers.
   [IntelliJ Community](https://github.com/JetBrains/intellij-community) project
   (`platform/icons/src/expui`, Copyright 2000-2023 JetBrains s.r.o. and contributors, Apache
   License 2.0). The licence and notice are in `build/brand/icons-src/jetbrains`. Icons for C, C++,
-  C#, Notebooks, Python, Rust, Go, R, LaTeX and Git are drawn for semi-colon in the same style.
+  C#, Notebooks, Python, Rust, Go, R, LaTeX, Git and Jazz are drawn for semi-colon in the same style.
   semi-colon is not affiliated with or endorsed by JetBrains.
