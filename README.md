@@ -17,6 +17,9 @@ A lightweight code editor with a JetBrains feel, built on [Zed](https://github.c
 - **API requests:** send requests from `.http` files; import Postman collections.
 - **Run and debug:** ▶ runs the file you are in; the bug button debugs it.
 - **LaTeX:** edit `.tex` files with the PDF beside them, rebuilt when you save.
+- **Jazz:** for [Jazz](https://github.com/coleRodneyMigisha/jazz), the spoken programming language, a
+  Python panel that shows the Python of the open `.jazz` program as you speak, with the last
+  phrase's lines marked (**Jazz: Toggle Python Panel**), and a file icon for `.jazz` files.
 - **Defaults:** JetBrains keymap, autosave, AI completion off, no usage data collected.
 
 ## Install

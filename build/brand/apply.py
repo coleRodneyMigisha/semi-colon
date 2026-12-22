@@ -382,6 +382,10 @@ import v09
 
 v09.apply(edit, read, write)
 
+import jazz
+
+jazz.apply(edit, read, write)
+
 for path, content in BUFFER.items():
     if not path.endswith("one/one.json"):
         put(SRC / path, content.encode())
