@@ -8,6 +8,8 @@ Under **Appearance**:
 
 - **Theme:** *semi-colon Clay* (warm graphite, coral accent; the default) or *semi-colon Neo* (the original near-black look with a cyan accent and neon terminal colours).
 - **Icon Style:** *Clay* (flat two-tone shapes), *Neo* (neon outlines) or *JetBrains* (flat colour).
+  Each style has its own icon for about 125 languages and file types. Compiled programs with no
+  extension get the program icon, and folders such as `src`, `tests` and `.git` carry three gears.
 - **Accent Colour:** leave it empty to use the theme's own, or type a hex colour.
 - **Icon Size:** in pixels, 12 to 28.
 

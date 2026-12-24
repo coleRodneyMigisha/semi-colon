@@ -141,7 +141,7 @@ edit("crates/ui/src/components/icon.rs", "IconSource::External(path) => {\n     
 OURS = {  # Zed's icon key -> our drawing
     "python": "python", "java": "java", "c": "c", "cpp": "cpp", "rust": "rust", "javascript": "javascript",
     "typescript": "typescript", "r": "r", "storage": "sql", "html": "html", "css": "css", "json": "json",
-    "markdown": "markdown", "terminal": "shell", "docker": "docker", "toml": "toml", "settings": "toml",
+    "markdown": "markdown", "terminal": "shell", "docker": "docker", "toml": "toml",
     "ipynb": "notebook", "vcs": "git", "csharp": "csharp", "default": "file", "document": "file",
 }
 theme_file = "crates/theme/src/icon_theme.rs"
@@ -167,6 +167,10 @@ assert old in text
 text = text.replace(old, old + '    ("csv", "images/semi_colon/csv.svg"),\n    ("sql", "images/semi_colon/sql.svg"),\n'
                     '    ("latex", "images/semi_colon/latex.svg"),\n    ("jazz", "images/semi_colon/jazz.svg"),\n')
 write(theme_file, text)
+
+import file_types  # every other file type, special folders, programs
+
+file_types.apply(edit, read, write)
 
 # ---------- theme ----------
 one = json.loads(read("assets/themes/one/one.json"))

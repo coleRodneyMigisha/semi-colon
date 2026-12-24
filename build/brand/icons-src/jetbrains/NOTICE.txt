@@ -1,7 +1,7 @@
 The file-type icons in this folder (every file except those drawn for semi-colon) are from the
 IntelliJ Community project, https://github.com/JetBrains/intellij-community
-(platform/icons/src/expui), Copyright 2000-2023 JetBrains s.r.o. and contributors.
+(platform/icons/src/expui), Copyright 2000-2026 JetBrains s.r.o. and contributors.
 They are used under the Apache License, Version 2.0 (LICENSE-Apache-2.0.txt).
 semi-colon is not affiliated with or endorsed by JetBrains.
 Only files whose header carries JetBrains' Apache 2.0 notice are included.
-The icons for C, C++, C#, Notebooks, Python, Rust, Go, R, LaTeX and Git are drawn for semi-colon in the same style.
+Every icon here without a JetBrains copyright line at the top is drawn for semi-colon in the same style.

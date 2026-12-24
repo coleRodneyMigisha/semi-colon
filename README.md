@@ -205,6 +205,8 @@ Open Settings with `Ctrl+Alt+S`. Under **Appearance**:
 - **Theme:** *semi-colon Clay* (warm graphite, coral accent; the default) or *semi-colon Neo* (the
   original near-black look with a cyan accent and neon terminal colours).
 - **Icon Style:** *Clay* (flat two-tone shapes), *Neo* (neon outlines) or *JetBrains* (flat colour).
+  Each style has its own icon for about 125 languages and file types. Compiled programs with no
+  extension get the program icon, and folders such as `src`, `tests` and `.git` carry three gears.
 - **Accent Colour:** leave it empty to use the theme's own, or type a hex colour.
 - **Icon Size:** in pixels, 12 to 28.
 
@@ -396,9 +398,11 @@ extension store it uses is Zed's, and so is any sign-in it offers.
 
 ## Credits
 
-- **JetBrains icon style:** most of these file icons are JetBrains' own, from the
+- **JetBrains icon style:** 29 of these file icons are JetBrains' own, from the
   [IntelliJ Community](https://github.com/JetBrains/intellij-community) project
-  (`platform/icons/src/expui`, Copyright 2000-2023 JetBrains s.r.o. and contributors, Apache
-  License 2.0). The licence and notice are in `build/brand/icons-src/jetbrains`. Icons for C, C++,
-  C#, Notebooks, Python, Rust, Go, R, LaTeX, Git and Jazz are drawn for semi-colon in the same style.
+  (`platform/icons/src/expui`, Copyright 2000-2026 JetBrains s.r.o. and contributors, Apache
+  License 2.0). The licence, the notice and the originals are in `build/brand/icons-src/jetbrains`.
+  The rest are drawn for semi-colon in the same style.
+- **Language and tool logos** belong to their owners. The icons that refer to them are redrawn for
+  semi-colon, not copied, and do not imply any endorsement.
   semi-colon is not affiliated with or endorsed by JetBrains.

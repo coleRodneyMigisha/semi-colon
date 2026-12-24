@@ -123,7 +123,7 @@ ICONS = {
             [(rect(2.5, 2.5, 8.5, 8.5), "#7fbf8a", None), (rect(13, 2.5, 8.5, 8.5), "#5fb8b0", None),
              (rect(2.5, 13, 8.5, 8.5), "#5fb8b0", None), (rect(13, 13, 8.5, 8.5), "#7fbf8a", None)], None, ""),
     "json": ("JSON", ".json", [(p, "#e0b04a", None) for p in LEFT_BRACE] + [(mirror(p), "#ec6a5a", None) for p in LEFT_BRACE], None, ""),
-    "toml": ("TOML / config", ".toml .ini",
+    "toml": ("TOML", ".toml",
              [([(3, 5), (21, 5), (19, 10), (3, 10)], "#b394e0", None), ([(5, 14), (21, 14), (21, 19), (3, 19)], "#c9b0ee", None)], None, ""),
     "yaml": ("YAML", ".yml .yaml",
              [([(3, 3), (8, 3), (13.5, 12), (10.5, 12)], "#ec6a5a", None), ([(16, 3), (21, 3), (13.5, 12), (10.5, 12)], "#e0b04a", None),
