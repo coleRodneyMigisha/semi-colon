@@ -21,9 +21,10 @@ fi
 [ "$(uname -m)" = x86_64 ] || { echo "semi-colon is built for x86_64 only, for now." >&2; exit 1; }
 
 tmp=$(mktemp -d)
-stage=$HOME/.local/lib/.semi-colon.new
+stage=
 old=$HOME/.local/lib/.semi-colon.old
-trap 'rm -rf "$tmp" "$stage"' EXIT
+trap 'rm -rf "$tmp" ${stage:+"$stage"}' EXIT
+trap 'exit 1' HUP INT TERM
 # a slow or unsteady connection can break a download off part way: carry on from where it stopped
 for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
   curl -fL --progress-bar -C - -o "$tmp/$name" "$base/$name" && break
@@ -37,8 +38,8 @@ curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
 mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$share/applications"
 # unpack beside the installed copy and swap at the end: a full disk or an interruption must not leave
 # you with no editor
-rm -rf "$stage"
-mkdir "$stage"
+# a new folder each time, so that two installs at once cannot unpack into each other
+stage=$(mktemp -d "$HOME/.local/lib/.semi-colon.new.XXXXXX")
 tar xzf "$tmp/$name" -C "$stage"
 [ -f "$stage/semi-colon.app/libexec/semi-colon-editor" ] || { echo "the download does not look like semi-colon" >&2; exit 1; }
 rm -rf "$old"
