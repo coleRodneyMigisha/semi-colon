@@ -488,6 +488,9 @@ pub fn parse_identity(text: &str) -> Option<(String, String)> {
     (!name.is_empty() && email.contains('@')).then(|| (name.to_string(), email.to_string()))
 }
 
+// A branch or tag name can start with `-` (a `.git` folder from someone else may hold one): the
+// commands below mark where options end, so that git never reads a name as one.
+
 /// Branches that can be merged into the current one (local and remote), not the current branch itself.
 pub fn mergeable_branches(dir: &Path) -> Result<Vec<String>> {
     let current = git(dir, &["rev-parse", "--abbrev-ref", "HEAD"], None).unwrap_or_default();
@@ -518,7 +521,7 @@ fn stopped_on_conflicts(dir: &Path, what: &str, next: &str, error: anyhow::Error
 
 /// Merge `branch` into the current branch. A merge that stops on conflicts says which files, and what to do next.
 pub fn merge(dir: &Path, branch: &str) -> Result<String> {
-    git(dir, &["merge", "--no-edit", branch], None).map_err(|error| {
+    git(dir, &["merge", "--no-edit", "--end-of-options", branch], None).map_err(|error| {
         stopped_on_conflicts(
             dir,
             &format!("merging {branch}"),
@@ -566,7 +569,7 @@ pub fn abort_revert(dir: &Path) -> Result<()> {
 
 /// Replay the current branch's commits on top of `onto`.
 pub fn rebase(dir: &Path, onto: &str) -> Result<String> {
-    git(dir, &["rebase", onto], None).map_err(|error| {
+    git(dir, &["rebase", "--end-of-options", onto], None).map_err(|error| {
         stopped_on_conflicts(
             dir,
             &format!("rebasing onto {onto}"),
@@ -605,7 +608,7 @@ pub fn tags(dir: &Path) -> Result<Vec<String>> {
 
 /// Delete a tag here, and on GitHub too when `remote` and the user is signed in.
 pub fn delete_tag(dir: &Path, tag: &str, remote: bool, token: Option<&str>) -> Result<String> {
-    git(dir, &["tag", "-d", tag], None)?;
+    git(dir, &["tag", "-d", "--", tag], None)?;
     if remote {
         let Some(token) = token else {
             bail!("deleted \"{tag}\" here, but sign in to GitHub (github: sign in) to delete it there too")
@@ -619,6 +622,6 @@ pub fn delete_tag(dir: &Path, tag: &str, remote: bool, token: Option<&str>) -> R
 /// Clone `url` into a new folder inside `into`, signed in to GitHub when a token is given.
 pub fn clone(into: &Path, url: &str, token: Option<&str>) -> Result<()> {
     let github = url.starts_with("https://github.com/");
-    git(into, &["clone", "--quiet", url], if github { token } else { None })?;
+    git(into, &["clone", "--quiet", "--", url], if github { token } else { None })?;
     Ok(())
 }
