@@ -23,6 +23,8 @@ jobs:
           git config --global core.longpaths true
 
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # no token left in .git for the build to read
 
       - uses: actions/setup-dotnet@v4
         with:
