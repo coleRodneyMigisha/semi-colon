@@ -1,9 +1,11 @@
 name: release
 # Push a tag like v0.1.0: GitHub builds, packages, smoke-tests and makes a DRAFT release.
 # The apt index is then signed on the maintainer's machine (packaging/publish.sh); the key never comes here.
+# Push to the linux-test branch to build and test the packages without releasing anything.
 on:
   push:
     tags: ["v*"]
+    branches: [linux-test]
 
 permissions:
   contents: write
@@ -31,9 +33,13 @@ jobs:
 
       - name: Package
         run: |
+          case "$GITHUB_REF_TYPE" in
+            tag) version=${GITHUB_REF_NAME#v} ;;
+            *) version=$(cat build/brand/VERSION) ;;
+          esac
           docker run --rm -v "$PWD:/repo" -w /repo ubuntu:22.04 sh -c \
             'apt-get update -qq && apt-get install -y -qq apt-utils >/dev/null &&
-             sh packaging/package.sh build/out/semi-colon-linux-x86_64.tar.gz "${0#v}" dist' "$GITHUB_REF_NAME"
+             sh packaging/package.sh build/out/semi-colon-linux-x86_64.tar.gz "$0" dist' "$version"
 
       - name: Install the .deb on clean Ubuntu and Debian
         run: |
@@ -54,7 +60,15 @@ jobs:
              SEMI_COLON_URL=file:///dist sh /dist/install.sh && ZED_ALLOW_ROOT=true ~/.local/bin/semi-colon --version &&
              ldd ~/.local/lib/semi-colon.app/libexec/semi-colon-editor | grep -c "not found" | grep -qx 0'
 
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type != 'tag'
+        with:
+          name: linux-preview
+          path: dist/*
+          retention-days: 14
+
       - name: Draft the release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
