@@ -56,6 +56,7 @@
 <p>Editing a chapter file previews the whole document: semi-colon finds the main file, or you can name it with <code>% !TEX root = ../main.tex</code> on the first line.</p>
 <h2 id="engines">Engines</h2>
 <p>Papers that use <code>fontspec</code> or system fonts are built with XeLaTeX (<code>% !TEX program = lualatex</code> or a <code>latexmkrc</code> overrides the choice).</p>
+<p>A <code>latexmkrc</code> is a program, so it runs only once you have trusted the folder (the editor asks); until then the document is built without it.</p>
 <h2 id="what-you-need">What you need</h2>
 <p>It uses your own LaTeX (<code>latexmk</code>, or <code>tectonic</code>) and poppler to draw the pages; see <a href="tools-to-install.html">Tools for running your code</a>.</p>
 <div class="pager"><a class="pv" href="run-debug.html"><small>← Previous</small>Run and debug</a><a class="nx" href="languages.html"><small>Next →</small>Languages</a></div>

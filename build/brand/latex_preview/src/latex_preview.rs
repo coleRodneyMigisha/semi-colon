@@ -14,6 +14,7 @@ use gpui::{
     App, Context, Entity, EventEmitter, FocusHandle, Focusable, Image, ImageFormat, SharedString,
     Task, Window, actions, img,
 };
+use project::{Project, trusted_worktrees::TrustedWorktrees};
 use ui::prelude::*;
 use util::ResultExt as _;
 use workspace::{Item, SplitDirection, Workspace};
@@ -89,6 +90,7 @@ fn preview(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Work
         return;
     };
     let document = tex::document_for(&file, &project);
+    let open_project = workspace.project().clone();
     let existing = workspace.items_of_type::<LatexPreview>(cx).next();
     let view = match existing {
         Some(view) => {
@@ -98,6 +100,7 @@ fn preview(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Work
         None => {
             let view = cx.new(|cx| LatexPreview {
                 focus_handle: cx.focus_handle(),
+                project: open_project,
                 document: document.clone(),
                 pages: Vec::new(),
                 pdf: None,
@@ -133,6 +136,7 @@ fn preview(workspace: &mut Workspace, window: &mut Window, cx: &mut Context<Work
 
 pub struct LatexPreview {
     focus_handle: FocusHandle,
+    project: Entity<Project>,
     document: PathBuf,
     /// each page and its width divided by its height
     pages: Vec<(Arc<Image>, f32)>,
@@ -149,6 +153,23 @@ fn out_dir(document: &Path) -> PathBuf {
     paths::temp_dir()
         .join("latex")
         .join(format!("{:x}", hasher.finish()))
+}
+
+/// Whether the user trusts the folder the document is in (Zed's restricted mode). A document
+/// outside every open folder is not trusted.
+fn trusted(project: &Entity<Project>, document: &Path, cx: &mut App) -> bool {
+    let Some(trusted) = TrustedWorktrees::try_get_global(cx) else {
+        return true;
+    };
+    let store = project.read(cx).worktree_store();
+    let Some(id) = project
+        .read(cx)
+        .find_worktree(document, cx)
+        .map(|(worktree, _)| worktree.read(cx).id())
+    else {
+        return false;
+    };
+    trusted.update(cx, |trusted, cx| trusted.can_trust(&store, id, cx))
 }
 
 /// Width over height, from the size a PNG states at its start.
@@ -183,7 +204,9 @@ impl LatexPreview {
         }
         let document = self.document.clone();
         let out = out_dir(&document);
-        let build = cx.background_spawn(async move { tex::build(&document, &out) });
+        // a latexmkrc is a program: ask about trust only when there is one to run
+        let trusted = !tex::has_latexmkrc(&document) || trusted(&self.project, &document, cx);
+        let build = cx.background_spawn(async move { tex::build(&document, &out, trusted) });
         self.building = Some(cx.spawn(async move |this, cx| {
             let result = build.await;
             this.update(cx, |this, cx| {

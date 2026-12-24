@@ -346,6 +346,9 @@ chapter file previews the whole document: semi-colon finds the main file, or you
 Papers that use `fontspec` or system fonts are built with XeLaTeX (`% !TEX program = lualatex`
 or a `latexmkrc` overrides the choice).
 
+A `latexmkrc` is a program, so it runs only once you have trusted the folder (the editor asks); until
+then the document is built without it.
+
 It uses your own LaTeX (`latexmk`, or `tectonic`) and poppler to draw the pages; see
 [Tools for running your code](#tools-for-running-your-code).
 
