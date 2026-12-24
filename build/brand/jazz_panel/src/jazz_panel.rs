@@ -151,8 +151,8 @@ impl JazzPanel {
         }
         let first = self.seen.is_none();
         self.seen = stamp;
-        match std::fs::read_to_string(&python) {
-            Ok(text) => {
+        match code::read_python(&python) {
+            Some(text) => {
                 let lines = code::shown_lines(&text);
                 // the first look shows the file as it is; marks start with the next change
                 self.changed = if first {
@@ -163,7 +163,7 @@ impl JazzPanel {
                 self.lines = lines;
                 self.has_python = true;
             }
-            Err(_) => {
+            None => {
                 self.has_python = false;
                 self.lines.clear();
                 self.changed.clear();

@@ -5,6 +5,7 @@
 use std::{
     collections::hash_map::DefaultHasher,
     hash::{Hash as _, Hasher as _},
+    io::Read as _,
     path::{Path, PathBuf},
 };
 
@@ -62,6 +63,17 @@ pub struct Plan {
     pub debug: Option<Debug>,
 }
 
+/// The start of a regular file (at most 4 MB), or nothing. A project can hold a link to an endless
+/// device under any name, and ▶ looks inside the files beside the one you run.
+fn read(file: &Path) -> Option<String> {
+    if !std::fs::metadata(file).ok()?.is_file() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(file).ok()?.take(4 * 1024 * 1024).read_to_end(&mut bytes).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
 /// The nearest folder at or above the file, up to the project root, that holds `name`.
 fn find_up(file: &Path, root: &Path, name: &str) -> Option<PathBuf> {
     file.ancestors()
@@ -107,10 +119,9 @@ fn files_in(folder: &Path, extensions: &[&str]) -> Vec<PathBuf> {
 
 /// Whether a C or C++ source file defines `main` (comments and strings do not count).
 fn has_main(file: &Path) -> bool {
-    let Ok(text) = std::fs::read(file) else {
+    let Some(text) = read(file) else {
         return false;
     };
-    let text = String::from_utf8_lossy(&text);
     let mut code = String::new();
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
@@ -222,7 +233,7 @@ fn native(file: &Path, root: &Path, scratch: &Path, cpp: bool) -> Option<Plan> {
         let build = program_for(&project, scratch);
         let mut names = Vec::new();
         for folder in file.ancestors().skip(1).take_while(|f| f.starts_with(&project)) {
-            if let Ok(list) = std::fs::read_to_string(folder.join("CMakeLists.txt")) {
+            if let Some(list) = read(&folder.join("CMakeLists.txt")) {
                 names.extend(cmake_programs(&list));
             }
         }
@@ -490,6 +501,20 @@ pub fn plan(file: &Path, root: &Path, scratch: &Path) -> Option<Plan> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_an_endless_file_is_not_read() {
+        let root = std::env::temp_dir().join(format!("sc-plan-zero-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("main.c"), "int main(void){return 0;}\n").unwrap();
+        for name in ["endless.c", "CMakeLists.txt"] {
+            std::os::unix::fs::symlink("/dev/zero", root.join(name)).unwrap();
+        }
+        assert!(!has_main(&root.join("endless.c")));
+        assert!(plan(&root.join("main.c"), &root, &root.join("out")).is_some());
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn plans() {

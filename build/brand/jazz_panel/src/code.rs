@@ -1,8 +1,24 @@
 //! The text side of the Jazz panel, with no editor in it: what to show, what changed, and what
 //! kind of word each piece of a line is, for colours.
 
+use std::{io::Read as _, path::Path};
+
 /// Jazz's first line in the Python file: "# Made by Jazz from age.jazz. Changes here are replaced; ...".
 const HEADER: &str = "# Made by Jazz from ";
+
+/// The most that is read of the Python file: far more than a spoken program comes to.
+const MAX_BYTES: u64 = 256 * 1024;
+
+/// The Python file's text. Only a regular file is read (a project can hold a link to an endless
+/// device, or a pipe that never answers), and only its first `MAX_BYTES`.
+pub fn read_python(path: &Path) -> Option<String> {
+    if !std::fs::metadata(path).ok()?.is_file() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).ok()?.take(MAX_BYTES).read_to_end(&mut bytes).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
 
 /// The lines to show: the file without Jazz's header line, which the panel does not need.
 pub fn shown_lines(text: &str) -> Vec<String> {
@@ -124,6 +140,22 @@ mod tests {
         assert!(kinds.contains(&(Kind::Text, "'child, # not a note'")));
         assert_eq!(kinds.last(), Some(&(Kind::Note, "# a note")));
         assert!(kinds.contains(&(Kind::Plain, " age < ")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_a_real_file_is_read_and_not_all_of_a_huge_one() {
+        let folder = std::env::temp_dir().join(format!("sc-jazz-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::os::unix::fs::symlink("/dev/zero", folder.join("zero.py")).unwrap();
+        assert!(std::process::Command::new("mkfifo").arg(folder.join("pipe.py")).status().unwrap().success());
+        std::fs::write(folder.join("big.py"), "x = 1\n".repeat(200_000)).unwrap();
+        std::fs::write(folder.join("age.py"), "age = 17\n").unwrap();
+        assert_eq!(read_python(&folder.join("zero.py")), None);
+        assert_eq!(read_python(&folder.join("pipe.py")), None);
+        assert_eq!(read_python(&folder.join("big.py")).unwrap().len(), MAX_BYTES as usize);
+        assert_eq!(read_python(&folder.join("age.py")).as_deref(), Some("age = 17\n"));
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
