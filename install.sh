@@ -3,6 +3,8 @@
 # No root needed.   install.sh            install or update
 #                   install.sh --uninstall   remove (your settings are kept)
 set -eu
+# All of it is inside braces, so that a `curl | sh` cut off part way runs nothing.
+{
 base=${SEMI_COLON_URL:-https://github.com/coleRodneyMigisha/semi-colon/releases/latest/download}
 name=semi-colon-linux-x86_64.tar.gz
 id=io.github.coleRodneyMigisha.semicolon
@@ -19,7 +21,9 @@ fi
 [ "$(uname -m)" = x86_64 ] || { echo "semi-colon is built for x86_64 only, for now." >&2; exit 1; }
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+stage=$HOME/.local/lib/.semi-colon.new
+old=$HOME/.local/lib/.semi-colon.old
+trap 'rm -rf "$tmp" "$stage"' EXIT
 # a slow or unsteady connection can break a download off part way: carry on from where it stopped
 for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
   curl -fL --progress-bar -C - -o "$tmp/$name" "$base/$name" && break
@@ -31,8 +35,16 @@ curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
 (cd "$tmp" && grep " $name\$" SHA256SUMS | sha256sum -c - >/dev/null) || { echo "download is damaged; try again" >&2; exit 1; }
 
 mkdir -p "$HOME/.local/lib" "$HOME/.local/bin" "$share/applications"
-rm -rf "$app"
-tar xzf "$tmp/$name" -C "$HOME/.local/lib"
+# unpack beside the installed copy and swap at the end: a full disk or an interruption must not leave
+# you with no editor
+rm -rf "$stage"
+mkdir "$stage"
+tar xzf "$tmp/$name" -C "$stage"
+[ -f "$stage/semi-colon.app/libexec/semi-colon-editor" ] || { echo "the download does not look like semi-colon" >&2; exit 1; }
+rm -rf "$old"
+if [ -e "$app" ]; then mv "$app" "$old"; fi
+mv "$stage/semi-colon.app" "$app" || { [ -e "$old" ] && mv "$old" "$app"; exit 1; }
+rm -rf "$old"
 ln -sf "$app/bin/semi-colon" "$bin"
 
 # sound library: not installed on every desktop (a clean Fedora or Arch lacks it); use our copy only if the system has none
@@ -40,10 +52,17 @@ if ldd "$app/libexec/semi-colon-editor" 2>/dev/null | grep -q 'libasound.so.2 =>
   cp "$app/lib-fallback/libasound.so.2" "$app/lib/" 2>/dev/null || true
 fi
 rm -rf "$app/lib-fallback"
+# a home folder may hold spaces or `&`: quote the command as desktop files ask, and keep sed from
+# reading the path as part of its own instructions
+for_sed() { printf '%s' "$1" | sed 's/[\\&|]/\\&/g'; }
+run=$bin
+case $bin in
+  *[!A-Za-z0-9/._-]*) run="\"$(printf '%s' "$bin" | sed -e 's/[\\"`$]/\\\\&/g' -e 's/%/%%/g')\"" ;;
+esac
 sed -e '/^#/d' \
-    -e "s|^TryExec=.*|TryExec=$bin|" \
-    -e "s|^Exec=semi-colon|Exec=$bin|" \
-    -e "s|^Icon=.*|Icon=$app/share/icons/hicolor/512x512/apps/semi-colon.png|" \
+    -e "s|^TryExec=.*|TryExec=$(for_sed "$bin")|" \
+    -e "s|^Exec=semi-colon|Exec=$(for_sed "$run")|" \
+    -e "s|^Icon=.*|Icon=$(for_sed "$app")/share/icons/hicolor/512x512/apps/semi-colon.png|" \
     "$app/share/applications/$id.desktop" > "$desktop"
 
 # anything still missing: say exactly what to install on this distribution
@@ -67,3 +86,5 @@ fi
 
 echo "semi-colon installed. Start it with: semi-colon"
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "Add ~/.local/bin to your PATH first." ;; esac
+exit 0
+}
