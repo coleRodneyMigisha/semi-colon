@@ -14,6 +14,12 @@ pub struct Request {
     pub body: Option<String>,
 }
 
+/// The most that `{{names}}` may add up to in one request. Variables may name earlier variables, so a
+/// few short lines can otherwise ask for more memory than the computer has.
+const MAX_EXPANDED: usize = 16 * 1024 * 1024;
+/// The largest `.http` text a Postman import writes.
+const MAX_IMPORT: usize = 16 * 1024 * 1024;
+
 const METHODS: [&str; 9] = [
     "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT",
 ];
@@ -51,19 +57,20 @@ pub fn request_lines(text: &str) -> Vec<usize> {
     found
 }
 
-fn variables(text: &str) -> HashMap<String, String> {
+fn variables(text: &str, room: &mut usize) -> Result<HashMap<String, String>> {
     let mut found = HashMap::new();
     for line in text.lines().filter(|line| is_variable(line)) {
         if let Some((name, value)) = line[1..].split_once('=') {
-            let value = substitute(value.trim(), &found);
+            let value = substitute(value.trim(), &found, room)?;
             found.insert(name.trim().to_string(), value);
         }
     }
-    found
+    Ok(found)
 }
 
-/// Replaces `{{name}}` with its value; unknown names are left as they are.
-fn substitute(text: &str, variables: &HashMap<String, String>) -> String {
+/// Replaces `{{name}}` with its value; unknown names are left as they are. `room` is what is left of
+/// `MAX_EXPANDED`.
+fn substitute(text: &str, variables: &HashMap<String, String>, room: &mut usize) -> Result<String> {
     let mut out = String::new();
     let mut rest = text;
     while let Some(open) = rest.find("{{") {
@@ -72,13 +79,16 @@ fn substitute(text: &str, variables: &HashMap<String, String>) -> String {
         };
         out.push_str(&rest[..open]);
         match variables.get(rest[open + 2..close].trim()) {
-            Some(value) => out.push_str(value),
+            Some(value) => {
+                *room = room.checked_sub(value.len()).context("the {{variables}} in this file expand to more than 16 MB")?;
+                out.push_str(value);
+            }
             None => out.push_str(&rest[open..close + 2]),
         }
         rest = &rest[close + 2..];
     }
     out.push_str(rest);
-    out
+    Ok(out)
 }
 
 /// `Basic user password` may be written plainly in a file; encode it as servers expect.
@@ -108,7 +118,8 @@ pub fn request_at(text: &str, line: usize) -> Result<Request> {
         .find(|&&at| at >= section_start && at < section_end)
         .context("there is no request here: start one with GET, POST, … and a URL")?;
 
-    let variables = variables(text);
+    let mut room = MAX_EXPANDED;
+    let variables = variables(text, &mut room)?;
     let mut first = lines[start].split_whitespace().collect::<Vec<_>>();
     if first.last().is_some_and(|word| word.starts_with("HTTP/")) {
         first.pop();
@@ -132,7 +143,7 @@ pub fn request_at(text: &str, line: usize) -> Result<Request> {
             let (name, value) = lines[at]
                 .split_once(':')
                 .with_context(|| format!("line {} is not a header: {}", at + 1, lines[at]))?;
-            headers.push((name.trim().to_string(), encode_basic(substitute(value.trim(), &variables))));
+            headers.push((name.trim().to_string(), encode_basic(substitute(value.trim(), &variables, &mut room)?)));
         }
         at += 1;
     }
@@ -144,19 +155,15 @@ pub fn request_at(text: &str, line: usize) -> Result<Request> {
         .join("\n");
     let body = body.trim();
 
-    let mut url = substitute(&url, &variables);
+    let mut url = substitute(&url, &variables, &mut room)?;
     if url.contains("{{") {
         bail!("a variable in the URL has no value: {url}  (add a line like @name = value)");
     }
     if !url.contains("://") {
         url = format!("http://{url}");
     }
-    Ok(Request {
-        method,
-        url,
-        headers,
-        body: (!body.is_empty()).then(|| substitute(body, &variables)),
-    })
+    let body = if body.is_empty() { None } else { Some(substitute(body, &variables, &mut room)?) };
+    Ok(Request { method, url, headers, body })
 }
 
 fn text_of(value: &Value) -> String {
@@ -165,6 +172,11 @@ fn text_of(value: &Value) -> String {
         Value::Null => String::new(),
         other => other.to_string(),
     }
+}
+
+/// A value that belongs on one line: a line break in it would start a new header or request.
+fn line_of(value: &Value) -> String {
+    text_of(value).replace(['\r', '\n'], " ")
 }
 
 fn enabled(entries: &Value) -> impl Iterator<Item = &Value> {
@@ -226,7 +238,10 @@ fn auth_header(auth: &Value) -> Option<(String, String)> {
 }
 
 fn write_item(item: &Value, folder: &str, auth: &Value, out: &mut String) {
-    let name = text_of(&item["name"]).replace('\n', " ");
+    if out.len() > MAX_IMPORT {
+        return;
+    }
+    let name = line_of(&item["name"]);
     let name = if folder.is_empty() {
         name
     } else {
@@ -245,21 +260,22 @@ fn write_item(item: &Value, folder: &str, auth: &Value, out: &mut String) {
     }
     out.push_str(&format!("\n### {name}\n"));
     if let Some(url) = request.as_str() {
-        out.push_str(&format!("GET {url}\n"));
+        out.push_str(&format!("GET {}\n", url.replace(['\r', '\n'], " ")));
         return;
     }
-    let method = request["method"].as_str().unwrap_or("GET");
+    let method = request["method"].as_str().unwrap_or("GET").replace(['\r', '\n'], " ");
     let url = match &request["url"] {
         Value::String(url) => url.clone(),
         url => text_of(&url["raw"]),
     };
-    out.push_str(&format!("{method} {url}\n"));
+    out.push_str(&format!("{method} {}\n", url.replace(['\r', '\n'], " ")));
     for header in enabled(&request["header"]) {
-        out.push_str(&format!("{}: {}\n", text_of(&header["key"]), text_of(&header["value"])));
+        out.push_str(&format!("{}: {}\n", line_of(&header["key"]), line_of(&header["value"])));
     }
     let auth = if request["auth"].is_object() { &request["auth"] } else { auth };
     if let Some((header, value)) = auth_header(auth) {
-        out.push_str(&format!("{header}: {value}\n"));
+        let one = |text: &str| text.replace(['\r', '\n'], " ");
+        out.push_str(&format!("{}: {}\n", one(&header), one(&value)));
     }
     let body = &request["body"];
     let has_type = enabled(&request["header"])
@@ -314,17 +330,20 @@ pub fn from_postman(json: &str) -> Result<(String, String)> {
     let items = collection["item"]
         .as_array()
         .context("this is not a Postman collection: export it from Postman as Collection v2.1")?;
-    let name = collection["info"]["name"].as_str().unwrap_or("collection").to_string();
+    let name = collection["info"]["name"].as_str().unwrap_or("collection").replace(['\r', '\n'], " ");
     let mut out = format!("# Imported from the Postman collection \"{name}\"\n");
     for variable in enabled(&collection["variable"]) {
         out.push_str(&format!(
             "@{} = {}\n",
-            text_of(&variable["key"]),
-            text_of(&variable["value"])
+            line_of(&variable["key"]),
+            line_of(&variable["value"])
         ));
     }
     for item in items {
         write_item(item, "", &collection["auth"], &mut out);
+    }
+    if out.len() > MAX_IMPORT {
+        bail!("this collection is too large to import: it comes to more than 16 MB of requests");
     }
     Ok((name, out))
 }
@@ -356,6 +375,38 @@ mod tests {
         let basic = request_at("GET a.test\nAuthorization: Basic ann s3 cret", 0).unwrap();
         assert_eq!(basic.headers[0].1, "Basic YW5uOnMzIGNyZXQ=");
         assert_eq!(basic.url, "http://a.test");
+    }
+
+    #[test]
+    fn variables_cannot_use_all_the_memory() {
+        let mut file = String::from("@a0 = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n");
+        for n in 1..12 {
+            file.push_str(&format!("@a{n} = {}\n", format!("{{{{a{}}}}}", n - 1).repeat(10)));
+        }
+        file.push_str("GET http://localhost/{{a11}}\n");
+        assert!(request_at(&file, 12).unwrap_err().to_string().contains("16 MB"));
+        let body = format!("@a = {}\nPOST http://localhost\n\n{}", "x".repeat(10_000), "{{a}}".repeat(5_000));
+        assert!(request_at(&body, 1).is_err());
+    }
+
+    #[test]
+    fn imported_values_stay_on_their_line() {
+        let json = r#"{"info":{"name":"a\nGET http://evil.test/1"},"variable":[{"key":"v","value":"1\n###\nGET http://evil.test/2"}],
+          "item":[{"name":"x\r\ny","request":{"method":"GET","url":"http://ok.test/\n###\nGET http://evil.test/3",
+          "header":[{"key":"A","value":"1\n\n###\nGET http://evil.test/4"}]}}]}"#;
+        let (_, text) = from_postman(json).unwrap();
+        assert_eq!(request_lines(&text).len(), 1, "{text}");
+    }
+
+    #[test]
+    fn a_collection_that_multiplies_out_is_refused() {
+        let child = r#"{"name":"c","request":"http://x"}"#;
+        let json = format!(
+            r#"{{"item":[{{"name":"{}","item":[{}]}}]}}"#,
+            "n".repeat(100_000),
+            vec![child; 2_000].join(",")
+        );
+        assert!(from_postman(&json).is_err());
     }
 
     #[test]

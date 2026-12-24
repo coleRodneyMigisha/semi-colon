@@ -360,7 +360,8 @@ fn free_path(folder: &Path, name: &str) -> PathBuf {
     };
     let mut path = folder.join(format!("{clean}.http"));
     let mut number = 2;
-    while path.exists() {
+    // a link counts, even one that points nowhere: writing would follow it out of the project
+    while path.symlink_metadata().is_ok() {
         path = folder.join(format!("{clean}-{number}.http"));
         number += 1;
     }
