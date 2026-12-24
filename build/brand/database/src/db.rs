@@ -141,6 +141,39 @@ pub async fn tables(url: String) -> Result<Vec<String>> {
         .collect())
 }
 
+/// Takes the password out of a connection URL, written either before the `@` or as `?password=`,
+/// so that only the keychain holds it. What comes back is ready for `Url::set_password`.
+pub fn take_password(url: &mut url::Url) -> Option<String> {
+    let mut password = url.password().map(str::to_string);
+    if password.is_some() {
+        url.set_password(None).ok();
+    }
+    // the drivers let `?password=` win over the one before the `@`
+    if url.query_pairs().any(|(key, _)| key == "password") {
+        let (secrets, kept): (Vec<_>, Vec<_>) = url
+            .query_pairs()
+            .map(|(key, value)| (key.into_owned(), value.into_owned()))
+            .partition(|(key, _)| key == "password");
+        password = secrets.into_iter().next_back().map(|(_, value)| value.replace('%', "%25"));
+        if kept.is_empty() {
+            url.set_query(None);
+        } else {
+            url.query_pairs_mut().clear().extend_pairs(kept);
+        }
+    }
+    password
+}
+
+/// A cell as the results table draws it: on one line, and only its start if it is very long (laying
+/// out megabytes of text would freeze the window).
+pub fn shown(cell: &str) -> String {
+    let mut text: String = cell.chars().take(2000).collect();
+    if text.len() < cell.len() {
+        text.push('…');
+    }
+    text.replace('\n', "⏎")
+}
+
 /// The query that shows a table's first rows.
 pub fn preview(kind: Kind, table: &str) -> String {
     let quote = if kind == Kind::MySql { '`' } else { '"' };
@@ -297,6 +330,26 @@ mod tests {
             query(url.clone(), true, sql.to_string(), 10).await.unwrap();
         }
         admin("drop table sc_read_only").await.unwrap();
+    }
+
+    #[test]
+    fn no_password_stays_in_the_url() {
+        for (typed, stored, secret) in [
+            ("postgres://u:p%40ss@h/d", "postgres://u@h/d", "p%40ss"),
+            ("postgres://u@h/d?password=s3cr%26t%2541&sslmode=require", "postgres://u@h/d?sslmode=require", "s3cr&t%2541"),
+            ("postgres://u:a@h/d?password=b", "postgres://u@h/d", "b"),
+        ] {
+            let mut url = url::Url::parse(typed).unwrap();
+            assert_eq!(take_password(&mut url).as_deref(), Some(secret), "{typed}");
+            assert_eq!(url.as_str(), stored);
+        }
+    }
+
+    #[test]
+    fn a_huge_cell_is_cut_for_drawing() {
+        assert_eq!(shown("a\nb"), "a⏎b");
+        let long = shown(&"é".repeat(1_000_000));
+        assert_eq!((long.chars().count(), long.ends_with('…')), (2001, true));
     }
 
     #[test]

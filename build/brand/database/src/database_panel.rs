@@ -107,10 +107,7 @@ fn parse(input: &str) -> Result<(String, Option<String>)> {
         return Ok((input.to_string(), None));
     }
     let mut url = url::Url::parse(input).context("that is not a valid connection URL")?;
-    let password = url.password().map(str::to_string);
-    if password.is_some() {
-        url.set_password(None).ok();
-    }
+    let password = db::take_password(&mut url);
     Ok((url.to_string(), password))
 }
 

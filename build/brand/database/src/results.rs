@@ -164,7 +164,7 @@ impl Render for ResultsView {
                                     rows.rows[index]
                                         .iter()
                                         .map(|cell| match cell {
-                                            Some(text) => Label::new(text.replace('\n', "⏎"))
+                                            Some(text) => Label::new(crate::db::shown(text))
                                                 .single_line()
                                                 .into_any_element(),
                                             None => Label::new("NULL")
