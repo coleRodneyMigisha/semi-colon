@@ -107,10 +107,12 @@ impl UpdateButton {
             return;
         };
         let sums = assets.iter().find(|(n, _)| n == "SHA256SUMS").cloned();
+        // the Windows installer is added to the release later, with its checksum beside it
+        let own_sum = assets.iter().find(|(n, _)| *n == format!("{}.sha256", asset.0)).cloned();
         self.status = Status::Installing(version.clone());
         cx.notify();
         let client = cx.http_client();
-        let task = cx.background_spawn(async move { install(client, platform, asset, sums, exe).await });
+        let task = cx.background_spawn(async move { install(client, platform, asset, sums, own_sum, exe).await });
         cx.spawn_in(window, async move |this, cx| {
             let result = task.await;
             this.update_in(cx, |this, window, cx| match result {
@@ -289,14 +291,16 @@ async fn download(client: &Arc<dyn HttpClient>, url: &str, to: &Path) -> Result<
     Ok(())
 }
 
+/// The checksum a list (`SHA256SUMS`, or a file's own `.sha256`) gives for `name`.
+fn checksum_for<'a>(list: &'a str, name: &str) -> Option<&'a str> {
+    list.lines().find_map(|line| {
+        let (hash, file_name) = line.split_once(char::is_whitespace)?;
+        (file_name.trim().trim_start_matches('*') == name).then_some(hash)
+    })
+}
+
 fn verify(file: &Path, name: &str, sums: &str) -> Result<()> {
-    let expected = sums
-        .lines()
-        .find_map(|line| {
-            let (hash, file_name) = line.split_once(char::is_whitespace)?;
-            (file_name.trim().trim_start_matches('*') == name).then(|| hash.to_string())
-        })
-        .context("the release has no checksum for this file")?;
+    let expected = checksum_for(sums, name).context("the release has no checksum for this file")?;
     let actual = format!("{:x}", Sha256::digest(std::fs::read(file)?));
     if actual != expected.to_lowercase() {
         bail!("the download is damaged (checksum does not match); try again");
@@ -310,6 +314,7 @@ async fn install(
     platform: Platform,
     asset: (String, String),
     sums: Option<(String, String)>,
+    own_sum: Option<(String, String)>,
     exe: Option<PathBuf>,
 ) -> Result<Option<PathBuf>> {
     let (name, url) = asset;
@@ -318,7 +323,13 @@ async fn install(
     let work = download_dir(platform, exe.as_deref())?;
     let file = work.join(&name);
     download(&client, &url, &file).await?;
-    if let Err(error) = verify(&file, &name, &get_text(&client, &sums_url).await?) {
+    let mut list = get_text(&client, &sums_url).await?;
+    if checksum_for(&list, &name).is_none()
+        && let Some((_, url)) = own_sum
+    {
+        list = get_text(&client, &url).await?;
+    }
+    if let Err(error) = verify(&file, &name, &list) {
         let _ = std::fs::remove_dir_all(&work);
         return Err(error);
     }

@@ -73,7 +73,9 @@ fn tag_name(body: &str) -> Option<String> {
     let after = body.split("\"tag_name\"").nth(1)?;
     let after = after.trim_start().strip_prefix(':')?.trim_start().strip_prefix('"')?;
     let tag = &after[..after.find('"')?];
-    Some(tag.trim_start_matches('v').to_string())
+    let tag = tag.trim_start_matches('v');
+    // it is printed and put into an address: only what a version is made of
+    tag.chars().all(|c| c.is_ascii_alphanumeric() || ".-+".contains(c)).then(|| tag.to_string())
 }
 
 fn parts(version: &str) -> Option<[u64; 3]> {
@@ -129,7 +131,7 @@ fn install_linux(release_page: &str) -> Result<()> {
     println!("Downloading and installing...");
     let status = Command::new("sh")
         .arg("-c")
-        .arg(format!("curl -fsSL https://github.com/{REPO}/releases/latest/download/install.sh | sh"))
+        .arg(installer_command(&format!("https://github.com/{REPO}/releases/latest/download/install.sh")))
         .stdin(Stdio::null())
         .status()
         .context("could not run the installer")?;
@@ -138,6 +140,20 @@ fn install_linux(release_page: &str) -> Result<()> {
     }
     println!("Updated. Windows that are open keep the old version until you restart them.");
     Ok(())
+}
+
+/// Fetch the installer, then run it. Not `curl | sh`: a pipeline reports the status of `sh`, so a
+/// download that failed would be called a successful update.
+fn installer_command(url: &str) -> String {
+    format!("script=$(curl -fsSL '{url}') && printf '%s\\n' \"$script\" | sh")
+}
+
+/// The checksum a list (`SHA256SUMS`, or a file's own `.sha256`) gives for `name`.
+fn checksum_for(list: &str, name: &str) -> Option<String> {
+    list.lines().find_map(|line| {
+        let (hash, file) = line.split_once(char::is_whitespace)?;
+        (file.trim().trim_start_matches('*') == name).then(|| hash.to_lowercase())
+    })
 }
 
 fn install_windows() -> Result<()> {
@@ -156,14 +172,12 @@ fn install_windows() -> Result<()> {
     if !status.success() {
         bail!("the download failed; check the internet connection and try again");
     }
-    let sums = curl_text(&format!("{base}/SHA256SUMS"))?;
-    let expected = sums
-        .lines()
-        .find_map(|line| {
-            let (hash, file) = line.split_once(char::is_whitespace)?;
-            (file.trim().trim_start_matches('*') == name).then(|| hash.to_lowercase())
-        })
-        .context("the release has no checksum for the installer")?;
+    // the Windows build is added to the release after SHA256SUMS is written, with its checksum beside it
+    let expected = match checksum_for(&curl_text(&format!("{base}/SHA256SUMS"))?, name) {
+        Some(hash) => hash,
+        None => checksum_for(&curl_text(&format!("{base}/{name}.sha256"))?, name)
+            .context("the release has no checksum for the installer")?,
+    };
     let output = Command::new("certutil").arg("-hashfile").arg(&setup).arg("SHA256").output().context("could not check the download")?;
     let actual = String::from_utf8_lossy(&output.stdout)
         .lines()
@@ -190,6 +204,40 @@ mod tests {
     fn reads_the_tag() {
         assert_eq!(tag_name(r#"{"url":"x","tag_name": "v0.9.1","name":"y"}"#).as_deref(), Some("0.9.1"));
         assert_eq!(tag_name("{}"), None);
+    }
+
+    #[test]
+    fn a_tag_that_is_not_a_version_is_ignored() {
+        assert_eq!(tag_name(r#"{"tag_name":"v9.9.9-\u001b]0;x\u0007"}"#), None);
+        assert_eq!(tag_name(r#"{"tag_name":"v9.9.9-';id;'"}"#), None);
+        assert_eq!(tag_name(r#"{"tag_name":"v9.9.9-rc.1"}"#).as_deref(), Some("9.9.9-rc.1"));
+    }
+
+    #[test]
+    fn finds_a_checksum_in_either_kind_of_list() {
+        assert_eq!(checksum_for("AB12  setup.exe\r\n", "setup.exe").as_deref(), Some("ab12"));
+        assert_eq!(checksum_for("ab12 *setup.exe\ncd34  other", "setup.exe").as_deref(), Some("ab12"));
+        assert_eq!(checksum_for("ab12  other.exe", "setup.exe"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_failed_download_of_the_installer_is_a_failure() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let bin = std::env::temp_dir().join(format!("sc-update-{}", std::process::id()));
+        std::fs::create_dir_all(&bin).unwrap();
+        // a `curl` that stands in for the real one: fails, or hands over a script
+        let run = |curl: &str| {
+            std::fs::write(bin.join("curl"), curl).unwrap();
+            std::fs::set_permissions(bin.join("curl"), std::fs::Permissions::from_mode(0o755)).unwrap();
+            let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
+            Command::new("sh").arg("-c").arg(installer_command("https://example.invalid/i.sh")).env("PATH", path).status().unwrap().success()
+        };
+        assert!(!run("#!/bin/sh\nexit 6\n"));
+        assert!(!run("#!/bin/sh\necho 'echo half'; exit 18\n"));
+        assert!(!run("#!/bin/sh\necho 'exit 3'\n"));
+        assert!(run("#!/bin/sh\necho 'exit 0'\n"));
+        std::fs::remove_dir_all(bin).unwrap();
     }
 
     #[test]
