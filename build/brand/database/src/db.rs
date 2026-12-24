@@ -6,7 +6,7 @@ use std::str::FromStr as _;
 use anyhow::{Result, bail};
 use futures::TryStreamExt as _;
 use sqlx::{
-    Column as _, Connection as _, Either, MySqlConnection, PgConnection, Row as _,
+    Column as _, Connection as _, Either, Executor as _, MySqlConnection, PgConnection, Row as _,
     SqliteConnection, sqlite::SqliteConnectOptions,
 };
 
@@ -79,7 +79,8 @@ pub async fn query(url: String, read_only: bool, sql: String, limit: usize) -> R
 
 async fn connect_and_run(url: String, read_only: bool, sql: String, limit: usize) -> Result<Grid> {
     let kind = kind(&url)?;
-    if read_only && kind != Kind::Sqlite && statements(&sql).len() > 1 {
+    let count = statements_for(kind, &sql).len();
+    if read_only && kind != Kind::Sqlite && count > 1 {
         bail!("this connection is read-only: run one statement at a time");
     }
     let sql = sql.as_str();
@@ -87,9 +88,16 @@ async fn connect_and_run(url: String, read_only: bool, sql: String, limit: usize
         Kind::Postgres => {
             let mut connection = PgConnection::connect(&url).await?;
             if read_only {
-                sqlx::raw_sql("SET default_transaction_read_only = on")
+                // A transaction of our own, so that nothing inside the statement can commit its way
+                // out; after its first query it can no longer be made read-write.
+                sqlx::raw_sql("SET default_transaction_read_only = on; BEGIN READ ONLY; SELECT 1")
                     .execute(&mut connection)
                     .await?;
+                // Our splitter does not read SQL as the server does, so have the server confirm that
+                // this is one statement: it refuses to prepare two.
+                if count > 0 {
+                    (&mut connection).prepare(sql).await?;
+                }
             }
             collect!(connection, sql, limit)
         }
@@ -152,6 +160,16 @@ pub fn preview(kind: Kind, table: &str) -> String {
 /// Byte ranges of the statements in `sql`, ignoring semicolons inside strings, quoted names,
 /// comments and dollar-quoted bodies. Ranges holding only comments or space are left out.
 pub fn statements(sql: &str) -> Vec<std::ops::Range<usize>> {
+    split(sql, false)
+}
+
+/// `statements` as the server of this `kind` reads it. MySQL differs: `\` escapes inside strings,
+/// `#` starts a comment, `--` only does before a space, and `/*! … */` is run.
+fn statements_for(kind: Kind, sql: &str) -> Vec<std::ops::Range<usize>> {
+    split(sql, kind == Kind::MySql)
+}
+
+fn split(sql: &str, mysql: bool) -> Vec<std::ops::Range<usize>> {
     let bytes = sql.as_bytes();
     let mut found = Vec::new();
     let (mut start, mut at, mut has_code) = (0, 0, false);
@@ -162,13 +180,28 @@ pub fn statements(sql: &str) -> Vec<std::ops::Range<usize>> {
     };
     while at < bytes.len() {
         match bytes[at] {
-            b'-' if bytes.get(at + 1) == Some(&b'-') => at = find(at, "\n"),
-            b'/' if bytes.get(at + 1) == Some(&b'*') => at = find(at + 2, "*/"),
+            b'-' if bytes.get(at + 1) == Some(&b'-')
+                && (!mysql || bytes.get(at + 2).is_none_or(|byte| byte.is_ascii_whitespace())) =>
+            {
+                at = find(at, "\n")
+            }
+            b'#' if mysql => at = find(at, "\n"),
+            b'/' if bytes.get(at + 1) == Some(&b'*') && !(mysql && bytes.get(at + 2) == Some(&b'!')) => {
+                at = find(at + 2, "*/")
+            }
+            quote @ (b'\'' | b'"') if mysql => {
+                has_code = true;
+                at += 1;
+                while at < bytes.len() && bytes[at] != quote {
+                    at += if bytes[at] == b'\\' { 2 } else { 1 };
+                }
+                at = (at + 1).min(bytes.len());
+            }
             quote @ (b'\'' | b'"' | b'`') => {
                 has_code = true;
                 at = find(at + 1, (quote as char).encode_utf8(&mut [0; 4]));
             }
-            b'$' => {
+            b'$' if !mysql => {
                 has_code = true;
                 let tag_length = sql[at + 1..]
                     .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
@@ -215,6 +248,55 @@ mod tests {
         assert_eq!(split("do $$ begin; end $$; select $1").len(), 2);
         assert_eq!(split("  ;; -- nothing").len(), 0);
         assert_eq!(split("select 'é;'; select 2").len(), 2);
+    }
+
+    #[test]
+    fn mysql_is_split_as_mysql_reads_it() {
+        let count = |sql: &str| statements_for(Kind::MySql, sql).len();
+        for two in [
+            "select 'it\\'s'; delete from t; -- '",
+            "select \"a\\\"b\"; delete from t; -- \"",
+            "select 1--1; delete from t",
+            "select 1 /*! ; delete from t */",
+            "select 1 as a$x$; delete from t; select 1 as b$x$",
+        ] {
+            assert!(count(two) >= 2, "{two}");
+        }
+        assert_eq!(count("select 'a;b', \"c;d\", `e;f` # g; h\n-- i; j\n/* k; */"), 1);
+        assert_eq!(count("select 'é\\\\'; # done"), 1);
+        assert_eq!(count("select '\\é"), 1);
+    }
+
+    /// Against a real server, when `SEMI_COLON_TEST_PG` names a throwaway database.
+    #[test]
+    fn a_read_only_connection_cannot_write() {
+        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        runtime.block_on(against_postgres());
+    }
+
+    async fn against_postgres() {
+        let Ok(url) = std::env::var("SEMI_COLON_TEST_PG") else {
+            return;
+        };
+        let admin = |sql: &str| query(url.clone(), false, sql.to_string(), 10);
+        admin("drop table if exists sc_read_only; create table sc_read_only(x int); insert into sc_read_only values (1)")
+            .await
+            .unwrap();
+        for sql in [
+            "do $$ begin set default_transaction_read_only = off; commit; delete from sc_read_only; end $$",
+            "do $$ begin set transaction read write; delete from sc_read_only; end $$",
+            "select 1 as a$x$; commit; set default_transaction_read_only = off; commit; delete from sc_read_only; select 1 as b$x$",
+            "set transaction read write",
+            "delete from sc_read_only",
+        ] {
+            let _ = query(url.clone(), true, sql.to_string(), 10).await;
+            let left = query(url.clone(), true, "select count(*)::text from sc_read_only;".into(), 10).await.unwrap();
+            assert_eq!(left.rows[0][0].as_deref(), Some("1"), "{sql}");
+        }
+        for sql in ["select 1; -- one", "show server_version", "explain select * from sc_read_only", "  -- nothing"] {
+            query(url.clone(), true, sql.to_string(), 10).await.unwrap();
+        }
+        admin("drop table sc_read_only").await.unwrap();
     }
 
     #[test]
