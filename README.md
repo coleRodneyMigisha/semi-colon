@@ -234,6 +234,9 @@ moves on; `Ctrl+Shift+Enter` runs them all. If the package needed to run cells i
 project's own virtual environment if it has one, otherwise a private one. Saving keeps text,
 tables and plots exactly as the kernel produced them.
 
+A kernel runs code from the notebook's folder, so in a folder you have not trusted yet none is
+started until you do; the notebook still opens, and its saved outputs still show.
+
 ## Databases
 
 Open the panel with the database button in the left strip and press **+**. Type a URL such as

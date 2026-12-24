@@ -20,6 +20,90 @@ def apply(edit, read, write):
 
     look(edit, between)
     offer_install(edit)
+    ask_trust_first(edit)
+
+
+def ask_trust_first(edit):
+    """Starting a kernel runs code from the notebook's folder (its virtual environment, or a module
+    there that shadows ipykernel), and opening a notebook starts one. So wait until the folder is
+    trusted (Zed's restricted mode), as language servers do."""
+    edit(UI, "use project::{Project, ProjectEntryId, ProjectPath};\n",
+         "use project::{\n    Project, ProjectEntryId, ProjectPath,\n"
+         "    trusted_worktrees::{TrustedWorktrees, TrustedWorktreesEvent},\n};\n")
+    edit(UI, "    offer: Option<KernelOffer>,\n}\n",
+         "    offer: Option<KernelOffer>,\n    waiting_for_trust: bool,\n}\n")
+    edit(UI, "            offer: None,\n        };\n",
+         "            offer: None,\n            waiting_for_trust: false,\n        };\n"
+         "        if let Some(trusted_worktrees) = TrustedWorktrees::try_get_global(cx) {\n"
+         "            cx.subscribe_in(&trusted_worktrees, window, |this: &mut Self, _, event, window, cx| {\n"
+         "                if matches!(event, TrustedWorktreesEvent::Trusted(..))\n"
+         "                    && this.waiting_for_trust\n"
+         "                    && this.trusted(cx)\n"
+         "                {\n"
+         "                    this.waiting_for_trust = false;\n"
+         "                    this.refresh_kernelspecs(cx);\n"
+         "                    this.launch_kernel(window, cx);\n"
+         "                    cx.notify();\n"
+         "                }\n"
+         "            })\n"
+         "            .detach();\n"
+         "        }\n")
+    # looking for kernels runs the project's Python
+    edit(UI, "    fn refresh_kernelspecs(&mut self, cx: &mut Context<Self>) {\n",
+         "    fn trusted(&self, cx: &mut Context<Self>) -> bool {\n"
+         "        let Some(trusted_worktrees) = TrustedWorktrees::try_get_global(cx) else {\n"
+         "            return true;\n"
+         "        };\n"
+         "        let worktree_store = self.project.read(cx).worktree_store();\n"
+         "        let worktree_id = self.worktree_id;\n"
+         "        trusted_worktrees.update(cx, |trusted, cx| trusted.can_trust(&worktree_store, worktree_id, cx))\n"
+         "    }\n\n"
+         "    fn refresh_kernelspecs(&mut self, cx: &mut Context<Self>) {\n"
+         "        if !self.trusted(cx) {\n            return;\n        }\n")
+    edit(UI, "    fn launch_kernel(&mut self, window: &mut Window, cx: &mut Context<Self>) {\n",
+         "    fn launch_kernel(&mut self, window: &mut Window, cx: &mut Context<Self>) {\n"
+         "        if !self.trusted(cx) {\n            self.waiting_for_trust = true;\n            return;\n        }\n")
+    # every other way to a kernel (the picker, restart) ends here
+    edit(UI, "        let entity_id = cx.entity_id();\n        let working_directory = self\n",
+         "        if !self.trusted(cx) {\n"
+         "            self.waiting_for_trust = true;\n"
+         "            self.kernel = Kernel::Shutdown;\n"
+         "            cx.notify();\n"
+         "            return;\n"
+         "        }\n"
+         "        self.waiting_for_trust = false;\n"
+         "        let entity_id = cx.entity_id();\n        let working_directory = self\n")
+    # as with a missing kernel, running must not wipe the cell's saved output
+    edit(UI, "        if self.offer.is_some() {\n            return;\n        }\n",
+         "        if self.offer.is_some() || self.waiting_for_trust {\n            return;\n        }\n")
+    edit(UI, "        let offer = self.offer.as_ref()?;\n",
+         "        if self.waiting_for_trust {\n"
+         "            return Some(\n"
+         "                h_flex()\n"
+         "                    .w_full()\n"
+         "                    .flex_none()\n"
+         "                    .px_3()\n"
+         "                    .py_1()\n"
+         "                    .gap_3()\n"
+         "                    .border_b_1()\n"
+         "                    .border_color(cx.theme().colors().border)\n"
+         "                    .bg(cx.theme().colors().elevated_surface_background)\n"
+         "                    .child(\n"
+         "                        Label::new(\"Running cells runs code from this folder, which is not trusted yet.\")\n"
+         "                            .size(LabelSize::Small),\n"
+         "                    )\n"
+         "                    .child(div().flex_1())\n"
+         "                    .child(\n"
+         "                        Button::new(\"kernel-trust\", \"Trust…\")\n"
+         "                            .label_size(LabelSize::Small)\n"
+         "                            .color(Color::Accent)\n"
+         "                            .on_click(|_, window, cx| {\n"
+         "                                window.dispatch_action(Box::new(workspace::ToggleWorktreeSecurity), cx)\n"
+         "                            }),\n"
+         "                    ),\n"
+         "            );\n"
+         "        }\n"
+         "        let offer = self.offer.as_ref()?;\n")
 
 
 def enable(edit):
