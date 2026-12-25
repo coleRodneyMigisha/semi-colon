@@ -52,7 +52,7 @@ def files(name):
     note = " + files marked as executable" if name == "executable" else ""
     if text:
         return ", ".join(s if s in WHOLE or s[0].isupper() and s not in ("AppImage", "RData", "S") else f".{s}" for s in text.split()) + note
-    return clay.ICONS[name][1] if name in clay.ICONS else {"jazz": ".jazz"}.get(name, "")
+    return clay.ICONS[name][1] if name in clay.ICONS else {"jazz": ".jz, .jazz"}.get(name, "")
 
 
 def card(name):

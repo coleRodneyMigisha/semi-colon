@@ -3,7 +3,7 @@
 
 use std::{io::Read as _, path::Path};
 
-/// Jazz's first line in the Python file: "# Made by Jazz from age.jazz. Changes here are replaced; ...".
+/// Jazz's first line in the Python file: "# Made by Jazz from age.jz. Changes here are replaced; ...".
 const HEADER: &str = "# Made by Jazz from ";
 
 /// The most that is read of the Python file: far more than a spoken program comes to.

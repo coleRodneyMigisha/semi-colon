@@ -161,7 +161,7 @@ for taken in ('"csv", ', '"psv", ', '"sql",', '"ssv", ', '"tsv",'):
 old = "const FILE_SUFFIXES_BY_ICON_KEY: &[(&str, &[&str])] = &[\n"
 assert old in text
 text = text.replace(old, old + '    ("csv", &["csv", "tsv", "psv", "ssv"]),\n    ("sql", &["sql"]),\n'
-                    '    ("latex", &["tex", "sty", "cls", "bib", "bst"]),\n    ("jazz", &["jazz"]),\n')
+                    '    ("latex", &["tex", "sty", "cls", "bib", "bst"]),\n    ("jazz", &["jz", "jazz"]),\n')
 old = "const FILE_ICONS: &[(&str, &str)] = &[\n"
 assert old in text
 text = text.replace(old, old + '    ("csv", "images/semi_colon/csv.svg"),\n    ("sql", "images/semi_colon/sql.svg"),\n'

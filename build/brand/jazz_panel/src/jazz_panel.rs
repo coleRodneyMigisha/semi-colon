@@ -1,7 +1,7 @@
 //! The Jazz Python panel: the Python of the Jazz program open in the editor, live.
 //!
-//! Jazz (`jazz-listen --live age.jazz`) rewrites `age.py` after every phrase. This panel shows
-//! that file for whichever `.jazz` file is open, reloads it when it changes, and marks the lines
+//! Jazz (`jazz-listen --live age.jz`) rewrites `age.py` after every phrase. This panel shows
+//! that file for whichever `.jz` file is open, reloads it when it changes, and marks the lines
 //! the last change made. It is read-only and says nothing aloud: Jazz speaks for itself in the
 //! terminal. Drawing UI-JAZZ-ED-002.
 
@@ -49,14 +49,14 @@ pub fn init(cx: &mut App) {
 pub struct JazzPanel {
     focus_handle: FocusHandle,
     position: DockPosition,
-    /// the .jazz file in the active editor, if there is one
+    /// the .jz (or older .jazz) file in the active editor, if there is one
     jazz: Option<PathBuf>,
     /// when the Python file was last read, and its size then
     seen: Option<(SystemTime, u64)>,
     has_python: bool,
     lines: Vec<String>,
     changed: Vec<bool>,
-    /// the panel opens by itself only the first time a .jazz file is opened
+    /// the panel opens by itself only the first time a .jz file is opened
     opened_once: bool,
     _watch: Task<()>,
 }
@@ -74,12 +74,13 @@ fn saved_position() -> DockPosition {
     }
 }
 
-/// The .jazz file in an editor, if that is what it shows.
+/// The Jazz program in an editor, if that is what it shows: a .jz file (or an older .jazz one).
 fn jazz_file(editor: &Editor, cx: &App) -> Option<PathBuf> {
     let buffer = editor.buffer().read(cx).as_singleton()?;
     let file = buffer.read(cx).file()?.as_local()?.abs_path(cx);
     file.extension()
-        .is_some_and(|extension| extension == "jazz")
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("jz") || extension.eq_ignore_ascii_case("jazz"))
         .then_some(file)
 }
 
